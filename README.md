@@ -419,8 +419,8 @@ GET /v1/discovery
               "input":  { "to": {"type":"email","required":true},
                           "subject": {"type":"text","required":true,"max":200},
                           "body": {"type":"text","required":true} },
-              "output": { "sent": {"type":"boolean","expected":true},
-                          "message_id": {"type":"text"} } },
+              "output": { "sent":       {"path":"constant:true","type":"boolean","expected":true},
+                          "message_id": {"path":"smtp.message_id","type":"text"} } },
             { "name": "email.elizeu.list", "…": "…" }
           ] },
         { "account": "suporte", "methods": [ "…" ] }
@@ -697,10 +697,10 @@ GET /v1/discovery
               "input":  { "to": {"type":"email","required":true},
                           "subject": {"type":"text","required":true,"max":200},
                           "body": {"type":"text","required":true} },
-              "output": { "message_id": {"type":"text"} } },
+              "output": { "message_id": {"path":"smtp.message_id","type":"text"} } } },
             { "name": "gmail.elizeu.list", "description": "List recent messages in the inbox.",
               "input":  { "query": {"type":"text"}, "limit": {"type":"number","default":10} },
-              "output": { "ids": {"type":"list"} } } ] } ] } ] }
+              "output": { "ids": {"path":"imap.ids","type":"list"} } } ] } ] } ] }
 
 POST /v1/call/gmail.elizeu.send
 { "input": { "to": "joao@example.com", "subject": "Hello", "body": "Hello" } }

@@ -100,8 +100,8 @@ what you want when a pipeline is compromised: revoke it and the mailbox password
         "body":    { "type": "text",   "required": true }
       },
       "output": {
-        "sent":       { "type": "boolean", "expected": true },
-        "message_id": { "type": "text" }
+        "sent":       { "path": "constant:true",  "type": "boolean", "expected": true },
+        "message_id": { "path": "smtp.message_id", "type": "text" }
       }
     },
 
@@ -119,8 +119,8 @@ what you want when a pipeline is compromised: revoke it and the mailbox password
         "limit": { "type": "number", "default": 10, "max": 100 }
       },
       "output": {
-        "ids":   { "type": "list" },
-        "count": { "type": "number", "default": 0 }
+        "ids":   { "path": "imap.ids",   "type": "list" },
+        "count": { "path": "imap.count", "type": "number", "default": 0 }
       }
     },
 
@@ -138,10 +138,10 @@ what you want when a pipeline is compromised: revoke it and the mailbox password
         "id": { "type": "text", "required": true }
       },
       "output": {
-        "from":    { "type": "text", "required": true },
-        "subject": { "type": "text", "default": "" },
-        "date":    { "type": "text" },
-        "body":    { "type": "text" }
+        "from":    { "path": "imap.messages.0.from",    "type": "text", "required": true },
+        "subject": { "path": "imap.messages.0.subject", "type": "text", "default": "" },
+        "date":    { "path": "imap.messages.0.date",    "type": "text" },
+        "body":    { "path": "imap.messages.0.body",    "type": "text" }
       }
     }
   },
@@ -167,6 +167,26 @@ what you want when a pipeline is compromised: revoke it and the mailbox password
 <tr><td><code>verify</code></td><td>Reads one message right after the credentials are entered. It is the cheapest way to prove the app password works.</td></tr>
 </tbody>
 </table>
+
+<h3>Where the <code>path</code> values come from</h3>
+
+<p>They point into an object the server builds, not into the wire protocol. SMTP and IMAP are line protocols:
+<code>250 2.0.0 OK 1700000000 abc123 - gsmtp</code> is not JSON, so the server reads the dialogue and produces
+a fixed object.</p>
+
+<pre>{ <span class="c">// an smtp method</span>
+  "smtp": { "accepted": ["joao@example.com"], "rejected": [],
+            "message_id": "&lt;CAF7x@mail.gmail.com&gt;", "code": 250, "raw": "250 2.0.0 OK …" } }
+
+{ <span class="c">// an imap method</span>
+  "imap": { "mailbox": "INBOX", "count": 2, "ids": ["18f2a3","18f19c"],
+            "messages": [ { "uid": "18f2a3", "from": "joao@example.com",
+                            "subject": "Re: Invoice", "date": "2026-11-27T09:12:00Z" } ],
+            "raw": "…" } }</pre>
+
+<p>So <code>smtp.message_id</code> is the message id inside the <code>smtp</code> object, and
+<code>imap.ids</code> is the list inside the <code>imap</code> object. An HTTP method has no wrapper of that
+kind because the body is already JSON: its paths start with <code>body.</code>.</p>
 
 <h2><span class="n">4</span>What the person installing fills</h2>
 

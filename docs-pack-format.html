@@ -250,6 +250,40 @@ not succeed.</li>
   "chat": { "path": "body.chat", "type": "text",    "default": "" }
 }</code></pre>
 
+<h3>5.3 The response object</h3>
+
+<p><code>path</code> does not point at the provider's raw answer. It points at a normalised object that the
+server builds, and that object is what the caller would receive without an <code>output</code>.</p>
+
+<table>
+<thead><tr><th style="width:16%">Transport</th><th>Root keys</th></tr></thead>
+<tbody>
+<tr><td><code>http</code></td><td><code>status</code>, <code>headers</code>, <code>body</code>. The body is already parsed JSON, so the paths look like <code>body.id</code>.</td></tr>
+<tr><td><code>smtp</code></td><td><code>smtp.accepted</code>, <code>smtp.rejected</code>, <code>smtp.message_id</code>, <code>smtp.code</code>, <code>smtp.raw</code>.</td></tr>
+<tr><td><code>imap</code></td><td><code>imap.mailbox</code>, <code>imap.count</code>, <code>imap.ids</code>, <code>imap.messages</code>, <code>imap.raw</code>.</td></tr>
+</tbody>
+</table>
+
+<p>SMTP and IMAP are line protocols: <code>250 2.0.0 OK 1700000000 abc123 - gsmtp</code> is not JSON. The
+server reads the dialogue and builds the object above, so a pack can say <code>smtp.message_id</code> without
+carrying a parser. If Google changes the wording of its reply, the server adapts and the pack does not
+change.</p>
+
+<pre><code><span class="c">// what an imap method returns to the caller, with no output block</span>
+{ "imap": { "mailbox": "INBOX", "count": 2,
+            "ids": ["18f2a3", "18f19c"],
+            "messages": [ { "uid": "18f2a3", "from": "joao@example.com",
+                            "subject": "Re: Invoice", "date": "2026-11-27T09:12:00Z" } ],
+            "raw": "…" } }</code></pre>
+
+<p>An <code>output</code> block then picks from it. The name on the left is what the caller sees; the path on
+the right is where the value lives in the object above.</p>
+
+<pre><code>"output": {
+  "ids":   { "path": "imap.ids",   "type": "list" },
+  "count": { "path": "imap.count", "type": "number", "default": 0 }
+}</code></pre>
+
 <h2><span class="n">6</span>The four namespaces</h2>
 
 <p>Every placeholder resolves against one of these. There is no fifth, and none of them touches the host, the
@@ -322,8 +356,8 @@ No conditions, no loops, no arithmetic. A pack that needs logic needs a new meth
         "subject": { "type": "text",  "required": true, "max": 200 },
         "body":    { "type": "text",  "required": true }
       },
-      "output": { "sent": { "type": "boolean", "expected": true },
-                  "message_id": { "type": "text" } }
+      "output": { "sent":       { "path": "constant:true",  "type": "boolean", "expected": true },
+                  "message_id": { "path": "smtp.message_id", "type": "text" } }
     },
 
     "list": {
@@ -336,7 +370,8 @@ No conditions, no loops, no arithmetic. A pack that needs logic needs a new meth
         "fetch":   { "limit": "{{input.limit}}" }
       },
       "fields": { "limit": { "type": "number", "default": 10, "max": 100 } },
-      "output": { "ids": { "type": "list" }, "count": { "type": "number", "default": 0 } }
+      "output": { "ids":   { "path": "imap.ids",   "type": "list" },
+                  "count": { "path": "imap.count", "type": "number", "default": 0 } }
     }
   },
 
