@@ -437,8 +437,9 @@ The `name` is repeated at every level on purpose. It could be assembled from the
 that has to concatenate strings eventually concatenates them wrong. Given the name, it copies it.
 
 There are no paths, no headers, no transport and no endpoint in this response: those belong to the pack and
-never leave the server. The list contains only what is installed and enabled. A credential grants access to
-the server; how a deployment organises tenants, roles and interface is left to the implementation.
+never leave the server. The list contains the accounts the credential can reach, and only the methods
+enabled on them. A deployment may bind a credential to one account, to several, or to all of them; it must
+never return an account the credential cannot call.
 
 The same data can be rendered as a compact block for a prompt, with `?target=text`. Any other value is
 refused with `invalid_target`, so a typo surfaces on the first attempt instead of in a client three weeks
@@ -451,8 +452,8 @@ builds that list is the client, and building it is the work this section describ
 
 1. **Place the vault.** In the same process, or on a separate integration server. If separate, the client
    records the server's address and the client pairs once with a short-lived code.
-2. **Expose discovery.** The server answers what is installed and enabled: accounts, methods, input and
-   output schemas, filtered as in Section 5.
+2. **Expose discovery.** The server answers with the accounts this credential can reach, and the methods
+enabled on them.
 3. **Cross with enablement.** Keep only the methods enabled for that account. This happens before the model is prompted, not
    after it tries.
 4. **Translate into tools.** One tool per account and method, with a stable name, a natural-language
@@ -520,7 +521,8 @@ than implied.
 | Declarative methods | implemented | transports http, smtp, imap |
 | Accounts as data | implemented | methods enabled per account |
 | Grants per method | not in 0.2 | one access level per server; scoping is left to the implementation |
-| Filtered discovery | implemented | only installed and enabled methods appear |
+| Credential scope | not in 0.2 | a token sees every account on the server; one token per account is the minimum fix |
+| Filtered discovery | implemented | only accounts the credential reaches, and enabled methods, appear |
 | Audit of calls | implemented | account, method, caller, outcome |
 | Vault, X25519 and AES-256-GCM | implemented | keygen, verify and rotate; one key per installation |
 | Discovery endpoint | implemented | `GET /v1/discovery`, JSON and text |
