@@ -59,6 +59,8 @@ why the account list is gone from the format and replaced by a schema of the fie
   "integration": "&lt;name&gt;",
   "description": "&lt;one line, shown in discovery&gt;",
 
+  "guide":   [ <span class="c">… optional, what the person does before filling the form …</span> ],
+
   "account": {
     "fields":  { <span class="c">&lt;field&gt;: {type, required?, default?, help?, values?, pattern?&gt;</span> },
     "secrets": { <span class="c">&lt;name&gt;: {required?, help?, pattern?&gt;</span> },
@@ -77,8 +79,7 @@ why the account list is gone from the format and replaced by a schema of the fie
     }
   },
 
-  "destinations": ["&lt;host&gt;", …],
-  "verify": { "method": "&lt;method&gt;", "input": { … }, "expect": { … } }
+  "destinations": ["&lt;host&gt;", …], "expect": { … } }
 }</pre>
 
 <h2><span class="n">2</span>Top level</h2>
@@ -90,6 +91,7 @@ why the account list is gone from the format and replaced by a schema of the fie
 <tr><td><code>integration</code></td><td class="req">required</td><td>The type name: <code>gmail</code>, <code>stripe</code>, <code>telegram</code>. Lowercase, digits, <code>_</code> and <code>-</code>. It becomes the first part of every callable name.</td></tr>
 <tr><td><code>description</code></td><td class="req">required</td><td>One sentence, shown next to the integration in discovery.</td></tr>
 <tr><td><code>account</code></td><td class="req">required</td><td>The schema of a connection: which fields to fill, which secrets to store, which methods to enable by default.</td></tr>
+<tr><td><code>guide</code></td><td class="req">optional</td><td>What a person must do before and while filling the form: sentences, links, screenshots. Human help, never sent to an agent.</td></tr>
 <tr><td><code>methods</code></td><td class="req">required</td><td>The operations of the type. At least one.</td></tr>
 <tr><td><code>destinations</code></td><td class="req">required</td><td>Allowlist of hosts the pack may reach. Rendered with the account values before a call, so a hand-edited host is caught.</td></tr>
 <tr><td><code>verify</code></td><td class="req">optional</td><td>How to test a connection right after the credentials are entered.</td></tr>

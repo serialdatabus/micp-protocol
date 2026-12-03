@@ -574,6 +574,14 @@ one person or a thousand customers.
   "integration": "gmail",
   "description": "Send and read mail through a Google account.",
 
+  "guide": [
+    { "text": "Enable 2-step verification first.",
+      "url": "https://myaccount.google.com/security" },
+    { "text": "Create an app password for Mail.",
+      "url": "https://myaccount.google.com/apppasswords" },
+    { "text": "Paste the 16 letters below.", "field": "secrets.app_password" }
+  ],
+
   "account": {
     "fields": {
       "email":        { "type": "email", "required": true, "help": "The Google account address." },
@@ -625,9 +633,7 @@ one person or a thousand customers.
     }
   },
 
-  "destinations": ["smtp.gmail.com", "imap.gmail.com"],
-
-  "verify": { "method": "list", "input": { "limit": 1 }, "expect": { "ok": true } }
+  "destinations": ["smtp.gmail.com", "imap.gmail.com"]
 }
 ```
 
