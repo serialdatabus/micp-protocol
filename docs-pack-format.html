@@ -108,8 +108,6 @@ seeing anybody else's data.</p>
   "description": "&lt;one line, shown in discovery&gt;",
   "icon": "&lt;https url, optional&gt;",
 
-  "guide":   [ <span class="c">… optional, what the person does before and while filling …</span> ],
-
   "guide": [
     { "text": "Enable 2-step verification first.",
       "url": "https://myaccount.google.com/security" },
@@ -292,7 +290,7 @@ not at all. The pack declares what exists; the client decides how it looks.</p>
 <tr><td><code>transport</code></td><td class="req">required</td><td><code>http</code>, <code>smtp</code> or <code>imap</code>. There is no shell and no arbitrary code.</td></tr><tr><td><code>transport</code></td><td class="req">required</td><td><code>http</code>, <code>smtp</code> or <code>imap</code>. There is no shell and no arbitrary code.</td></tr>
 <tr><td><code>format</code></td><td class="req">optional</td><td>HTTP only: <code>json</code>, <code>text</code> or <code>none</code>. Defaults to sniffing the body. See 5.4.</td></tr>
 <tr><td><code>endpoint</code></td><td class="req">required</td><td>Where the request goes, and the verb for HTTP.</td></tr>
-<tr><td><code>request</code></td><td class="req">required</td><td>The template. Its shape depends on the transport. Never leaves the server.</td></tr>
+<tr><td><code>request</code></td><td class="req">optional</td><td>The template. Its shape depends on the transport. Never leaves the server.</td></tr>
 <tr><td><code>fields</code></td><td class="req">required</td><td>What the caller fills. Each becomes an input announced in discovery.</td></tr>
 <tr><td><code>output</code></td><td class="req">optional</td><td>What comes back, projected. Without it, the caller receives the provider's raw answer.</td></tr>
 <tr><td><code>store</code></td><td class="req">optional</td><td>A secret returned by the provider to be sealed in the vault under a name.</td></tr>
@@ -303,6 +301,10 @@ not at all. The pack declares what exists; the client decides how it looks.</p>
 
 <p>The verb and the address belong together: they are the request line. What goes inside the request has a
 fixed shape per transport, so nothing is guessed.</p>
+
+<p class="note"><code>request</code> is optional, and so is <code>fields</code> on a method with no
+input. A GET whose parameters are all in the URL declares neither. What is not allowed is an empty
+<code>request</code>: either it has something to send, or it is absent.</p>
 
 <pre><code><span class="c">// http — one line, then three places</span>
 "endpoint": { "verb": "POST", "url": "https://api.example.com/v1/charges" },
@@ -720,7 +722,6 @@ lives in its own pack.</p>
       "description": "Current local time.",
       "transport": "http",
       "endpoint": { "verb": "GET", "url": "https://worldtimeapi.org/api/timezone/Europe/{{account.city}}" },
-      "request": {},
       "fields": {},
       "output": { "time": { "path": "body.datetime", "type": "text" } }
     }
