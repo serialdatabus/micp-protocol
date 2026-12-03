@@ -55,11 +55,13 @@ itself.
 }
 ```
 
-## The two endpoints
+## The endpoints
+
+Three in total: two to ask, one to call.
 
 ```http
-GET  /v1/discovery/integrations              → the integrations this credential can reach
-GET  /v1/discovery/integrations/{name}       → the methods of one integration, with schemas
+GET  /v1/discovery/integrations                → the integrations this credential can reach
+GET  /v1/discovery/integrations/{name}         → the methods of one integration, with schemas
 POST /v1/call/{integration}.{account}.{method} → { "ok": true, "output": { … } }
 ```
 
