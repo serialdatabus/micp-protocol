@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The pack · MICP</title>
+<style>
+  @font-face { font-family: "PH"; src: url("file:///var/www/micpprotocol/fonts/patrickhand.woff2") format("woff2"); }
+
+  @page {
+    size: A4; margin: 18mm 20mm 16mm 20mm;
+    @bottom-center { content: counter(page) " / " counter(pages); font-family: Georgia, serif; font-size: 8pt; color: #8a8677; }
+    @top-right { content: "The pack · MICP · one page of structure"; font-family: Georgia, serif; font-size: 7.5pt; color: #a8a496; }
+  }
+  @page :first { @top-right { content: ""; } }
+
+  html { background: #fbfaf6; color: #1a1a18; font-family: Georgia, "Times New Roman", serif; font-size: 10.4pt; line-height: 1.55; }
+  body { margin: 0; }
+  h1 { font-size: 25pt; font-weight: 400; margin: 0 0 2mm 0; letter-spacing: -.3pt; }
+  .sub { font-style: italic; color: #3a3a36; font-size: 12pt; margin: 0 0 3mm 0; }
+  .meta { font-size: 8.5pt; color: #8a8677; letter-spacing: .04em; margin-bottom: 9mm; }
+  h2 { font-size: 13.5pt; font-weight: 400; margin: 8mm 0 2.5mm 0; border-bottom: 1px solid #d8d4c8; padding-bottom: 1.5mm; }
+  h2 .n { font-family: "PH", Georgia, serif; color: #8a8677; margin-right: 2.5mm; }
+  h3 { font-size: 10.8pt; margin: 5mm 0 1.5mm 0; }
+  p { margin: 0 0 3mm 0; text-align: justify; }
+  ul { margin: 0 0 3mm 0; padding-left: 5mm; } li { margin-bottom: 1.5mm; }
+  code { font-family: "DejaVu Sans Mono", monospace; font-size: 8.6pt; background: #f4f1e9; padding: .2mm 1mm; border-radius: 1mm; }
+  pre { font-family: "DejaVu Sans Mono", monospace; font-size: 7.8pt; line-height: 1.42; background: #f4f1e9;
+        border: 1px solid #e2ded1; border-radius: 1.5mm; padding: 3.5mm 4mm; margin: 3mm 0 4mm 0;
+        white-space: pre-wrap; overflow-wrap: anywhere; }
+  pre .c { color: #8a8677; }
+  .hint { border-left: 2.5pt solid #1a1a18; padding: 1mm 0 1mm 4mm; margin: 4mm 0; font-size: 9.8pt; color: #3a3a36; }
+  table { width: 100%; border-collapse: collapse; font-size: 9pt; margin: 3mm 0 4mm 0; }
+  th { text-align: left; font-weight: 400; font-size: 8pt; letter-spacing: .06em; text-transform: uppercase;
+       color: #6b6b63; border-bottom: 1px solid #1a1a18; padding: 1.5mm 2mm; }
+  td { border-bottom: 1px solid #e2ded1; padding: 1.8mm 2mm; vertical-align: top; }
+  td code { background: none; padding: 0; font-size: 8.4pt; }
+  .req { color: #6b6b63; font-size: 8.2pt; }
+  footer { margin-top: 10mm; padding-top: 3mm; border-top: 1px solid #d8d4c8; font-size: 8pt; color: #8a8677; }
+  .break { break-before: page; }
+</style>
+</head>
+<body>
+
+<h1>The pack</h1>
+<p class="sub">A type, not an instance: the structure of a MICP integration, with nothing of anybody's inside.</p>
+<div class="meta">MICP · Managed Integration &amp; Credential Protocol · structure sheet · v0.3 draft</div>
+
+<p>A pack describes one kind of service. It says which fields an account needs, which methods exist, what each
+method sends and what it returns. It never says who is using it: no address, no password, no account alias.
+Those are created when somebody installs the pack, one row per connection.</p>
+
+<p class="hint">If a pack carried accounts, a file meant to be shared would carry somebody's mailbox. That is
+why the account list is gone from the format and replaced by a schema of the fields to fill.</p>
+
+<h2><span class="n">1</span>The skeleton</h2>
+
+<pre>{
+  "micp": "0.3",
+  "integration": "&lt;name&gt;",
+  "description": "&lt;one line, shown in discovery&gt;",
+
+  "account": {
+    "fields":  { <span class="c">&lt;field&gt;: {type, required?, default?, help?, values?, pattern?&gt;</span> },
+    "secrets": { <span class="c">&lt;name&gt;: {required?, help?, pattern?&gt;</span> },
+    "default_methods": ["&lt;method&gt;", …]
+  },
+
+  "methods": {
+    "&lt;method&gt;": {
+      "description": "&lt;one line&gt;",
+      "transport": "http" | "smtp" | "imap",
+      "endpoint":  { <span class="c">… per transport …</span> },
+      "request":   { <span class="c">&lt;key&gt;: "&lt;template with {{placeholders}}&gt;"</span> },
+      "fields":    { <span class="c">&lt;input field&gt;: {type, required?, default?, max?, values?&gt;</span> },
+      "output":    { <span class="c">&lt;name&gt;: {path, type, required?, default?, expected?}</span> },   <span class="c">// optional</span>
+      "store":     { <span class="c">&lt;name&gt;: {path, type}</span> }                                  <span class="c">// optional</span>
+    }
+  },
+
+  "destinations": ["&lt;host&gt;", …],
+  "verify": { "method": "&lt;method&gt;", "input": { … }, "expect": { … } }
+}</pre>
+
+<h2><span class="n">2</span>Top level</h2>
+
+<table>
+<thead><tr><th style="width:26%">Key</th><th style="width:12%"></th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td><code>micp</code></td><td class="req">required</td><td>Format version. A server refuses a pack it does not understand instead of guessing.</td></tr>
+<tr><td><code>integration</code></td><td class="req">required</td><td>The type name: <code>gmail</code>, <code>stripe</code>, <code>telegram</code>. Lowercase, digits, <code>_</code> and <code>-</code>. It becomes the first part of every callable name.</td></tr>
+<tr><td><code>description</code></td><td class="req">required</td><td>One sentence, shown next to the integration in discovery.</td></tr>
+<tr><td><code>account</code></td><td class="req">required</td><td>The schema of a connection: which fields to fill, which secrets to store, which methods to enable by default.</td></tr>
+<tr><td><code>methods</code></td><td class="req">required</td><td>The operations of the type. At least one.</td></tr>
+<tr><td><code>destinations</code></td><td class="req">required</td><td>Allowlist of hosts the pack may reach. Rendered with the account values before a call, so a hand-edited host is caught.</td></tr>
+<tr><td><code>verify</code></td><td class="req">optional</td><td>How to test a connection right after the credentials are entered.</td></tr>
+</tbody>
+</table>
+
+<h2><span class="n">3</span>The account schema</h2>
+
+<p>This is the part that replaced the account list. Each key under <code>fields</code> becomes one input in the
+form that the person installing the pack will see.</p>
+
+<table>
+<thead><tr><th style="width:22%">Key</th><th style="width:22%">Applies to</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>type</code></td><td>fields</td><td><code>text</code>, <code>number</code>, <code>boolean</code>, <code>email</code>, <code>enum</code>. Drives the input widget and the validation.</td></tr>
+<tr><td><code>required</code></td><td>fields, secrets, input, output</td><td>If true, the value must be present. A missing one is refused before anything leaves the server.</td></tr>
+<tr><td><code>default</code></td><td>fields, input, output</td><td>The value to use when nothing is supplied. On output it fills a field that did not come back.</td></tr>
+<tr><td><code>help</code></td><td>fields, secrets</td><td>One line under the input. This is where a pack explains what to paste without explaining it in a README.</td></tr>
+<tr><td><code>values</code></td><td>enum fields</td><td>The closed list of accepted values.</td></tr>
+<tr><td><code>pattern</code></td><td>fields, secrets</td><td>A regular expression the value must match, checked before storage.</td></tr>
+<tr><td><code>default_methods</code></td><td>account</td><td>Which methods start enabled on a new account. The installer may remove names, never add beyond the type.</td></tr>
+</tbody>
+</table>
+
+<p>Secrets are declared by <strong>name only</strong>. The pack says <code>app_password</code> is needed and what
+it looks like; the value lives in the vault, is sealed with the installation key, and never appears in the pack,
+in the discovery, or in a prompt.</p>
+
+<h2><span class="n">4</span>A method</h2>
+
+<table>
+<thead><tr><th style="width:22%">Key</th><th style="width:12%"></th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td><code>description</code></td><td class="req">required</td><td>One line. It reaches the model, so it should say what the method does, not how.</td></tr>
+<tr><td><code>transport</code></td><td class="req">required</td><td><code>http</code>, <code>smtp</code> or <code>imap</code>. There is no shell and no arbitrary code.</td></tr>
+<tr><td><code>endpoint</code></td><td class="req">required</td><td>Where the request goes. For <code>http</code>: <code>verb</code> and <code>url</code>. For <code>smtp</code> and <code>imap</code>: <code>host</code>, <code>port</code>, <code>tls</code>.</td></tr>
+<tr><td><code>request</code></td><td class="req">required</td><td>The template: dotted keys become nested objects, values may use placeholders. This never leaves the server.</td></tr>
+<tr><td><code>fields</code></td><td class="req">required</td><td>What the caller fills. Each becomes an input the discovery announces, with its type and limits.</td></tr>
+<tr><td><code>output</code></td><td class="req">optional</td><td>What comes back. Without it, the caller receives the provider's raw answer.</td></tr>
+<tr><td><code>store</code></td><td class="req">optional</td><td>A secret returned by the provider (a refresh token, for instance) to be sealed in the vault under a name.</td></tr>
+</tbody>
+</table>
+
+<h3>Output marks</h3>
+<p>A field in <code>output</code> may carry three marks that change behaviour:</p>
+<ul>
+<li><code>required</code>: the call fails if the field is absent.</li>
+<li><code>default</code>: the field is filled with this value instead of failing.</li>
+<li><code>expected</code>: the field must arrive with this value, or the call fails with
+<code>unexpected_response</code>, because a provider that answers <code>200</code> with <code>{"ok": false}</code>
+did not succeed.</li>
+</ul>
+
+<h2><span class="n">5</span>The four namespaces</h2>
+
+<p>Every placeholder in <code>endpoint</code> and <code>request</code> comes from one of these. There is no
+fifth, and none of them touches the host, the filesystem or another run.</p>
+
+<table>
+<thead><tr><th style="width:26%">Namespace</th><th>Resolves to</th></tr></thead>
+<tbody>
+<tr><td><code>{{defaults.x}}</code></td><td>A value from the pack's own defaults.</td></tr>
+<tr><td><code>{{account.x}}</code></td><td>A field filled by whoever created the account.</td></tr>
+<tr><td><code>{{secrets.x}}</code></td><td>A secret read from the vault, decrypted in memory for the length of the call.</td></tr>
+<tr><td><code>{{input.x}}</code></td><td>A value sent by the caller, already validated against <code>fields</code>.</td></tr>
+</tbody>
+</table>
+
+<p>A value may take a filter: <code>{{input.name | default:"there"}}</code>. Nothing else is an expression. No
+conditions, no loops, no arithmetic. A pack that needs logic needs a new method, not a new language.</p>
+
+<h2><span class="n">6</span>What a pack never contains</h2>
+
+<ul>
+<li>No account. No alias, no address, no chat id.</li>
+<li>No credential, in any form, not even as an example or a placeholder with a real value.</li>
+<li>No URL of a private server. Only the hosts it needs to reach, as a plain allowlist.</li>
+<li>No request path, header or endpoint in the discovery. Those stay inside the pack.</li>
+<li>No code. No script, no shell, no embedded expression beyond the filter above.</li>
+</ul>
+
+<h2><span class="n">7</span>The smallest valid pack</h2>
+
+<p>Everything a server needs to accept a pack and announce a first method:</p>
+
+<pre>{
+  "micp": "0.3",
+  "integration": "clock",
+  "description": "Read the time in a city.",
+  "account": {
+    "fields": { "city": { "type": "text", "required": true, "default": "Lisbon" } },
+    "secrets": {}
+  },
+  "methods": {
+    "now": {
+      "description": "Current local time.",
+      "transport": "http",
+      "endpoint": { "verb": "GET", "url": "https://worldtimeapi.org/api/timezone/Europe/{{account.city}}" },
+      "request": {},
+      "fields": {},
+      "output": { "time": { "path": "body.datetime", "type": "text" } }
+    }
+  },
+  "destinations": ["worldtimeapi.org"]
+}</pre>
+
+<p>Six keys, one method, no secret. Install it, create an account with a city, and the discovery announces
+<code>clock.lisbon.now</code>. That is the whole distance between a file and a callable integration.</p>
+
+<footer>MICP · Managed Integration &amp; Credential Protocol · © 2026 Elizeu Carlos · micpprotocol.com</footer>
+
+</body>
+</html>

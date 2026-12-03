@@ -147,7 +147,7 @@ configuration change and not a deployment, and why a pack can be reviewed by rea
       },
 
       "request": {
-        "auth":    { "user": "{{account.email}}", "password": "{{secret.app_password}}" },
+        "auth":    { "user": "{{account.email}}", "password": "{{secrets.app_password}}" },
         "from":    "{{account.email}}",
         "to":      "{{input.to}}",
         "subject": "{{input.subject}}",
@@ -178,7 +178,7 @@ second account a row of data instead of a second integration.
 | `{{defaults.x}}` | the integration defaults, shared by every account | everyone |
 | `{{account.x}}` | a field of the account, in `config` | discovery, UI, logs |
 | `{{account.custom.x}}` | a user-defined extra, in `custom` | discovery, UI, logs |
-| `{{secret.x}}` | the vault, decrypted for the duration of the call | nobody |
+| `{{secrets.x}}` | the vault, decrypted for the duration of the call | nobody |
 | `{{input.x}}` | a field declared in `fields` and sent by the caller | the caller |
 
 The rule for placing a value is one question: *if this appeared in a screenshot or in the discovery response,
@@ -593,7 +593,7 @@ one person or a thousand customers.
       "endpoint": { "host": "smtp.gmail.com", "port": 465, "tls": "implicit" },
       "request": {
         "auth.user":     "{{account.email}}",
-        "auth.password": "{{secret.app_password}}",
+        "auth.password": "{{secrets.app_password}}",
         "from":          "{{account.display_name}} <{{account.email}}>",
         "to":            "{{input.to}}",
         "subject":       "{{input.subject}}",
@@ -613,7 +613,7 @@ one person or a thousand customers.
       "endpoint": { "host": "imap.gmail.com", "port": 993, "tls": "implicit" },
       "request": {
         "auth.user":     "{{account.email}}",
-        "auth.password": "{{secret.app_password}}",
+        "auth.password": "{{secrets.app_password}}",
         "mailbox":       "INBOX",
         "limit":         "{{input.limit}}"
       },
@@ -734,7 +734,7 @@ account, and the discovery never shows what is not enabled.
 
 Gmail is a good test because it is not one API. Sending is SMTP, reading is IMAP, and both use the same
 credential. The format handles that without a special case: each method declares its own transport and its own
-endpoint, and both read `{{secret.app_password}}`.
+endpoint, and both read `{{secrets.app_password}}`.
 
 It also exposes a gap. A Google app password requires two-step verification and is a legacy path. The modern
 one is OAuth, where the account stores a refresh token and every call needs a fresh access token first. The

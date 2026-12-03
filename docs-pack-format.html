@@ -115,7 +115,7 @@ seeing anybody else's data.</p>
       "url": "https://myaccount.google.com/security" },
     { "text": "Create an app password for Mail.",
       "url": "https://myaccount.google.com/apppasswords" },
-    { "text": "Paste the 16 letters here.", "field": "app_password" }
+    { "text": "Paste the 16 letters here.", "field": "secrets.app_password" }
   ],
 
   "account": {
@@ -209,7 +209,7 @@ somebody will eventually store it per account, or expect it to change between ac
     "url": "https://myaccount.google.com/apppasswords",
     "image": "https://cdn.example.com/micp/gmail-apppasswords.png",
     "alt": "The App passwords screen, with the create button highlighted." },
-  { "text": "Paste the 16 letters here.", "field": "app_password" }
+  { "text": "Paste the 16 letters here.", "field": "secrets.app_password" }
 ]</code></pre>
 
 <table>
@@ -312,7 +312,7 @@ fixed shape per transport, so nothing is guessed.</p>
 <pre><code><span class="c">// http — one line, then three places</span>
 "endpoint": { "verb": "POST", "url": "https://api.example.com/v1/charges" },
 "request": {
-  "headers": { "Authorization": "Bearer {{secret.api_key}}",
+  "headers": { "Authorization": "Bearer {{secrets.api_key}}",
                "X-Api-Version": "2024-06" },
   "query":   { },
   "body":    { "amount": "{{input.amount}}", "currency": "{{input.currency}}" }
@@ -321,7 +321,7 @@ fixed shape per transport, so nothing is guessed.</p>
 <pre><code><span class="c">// smtp — who sends, and what is sent</span>
 "endpoint": { "host": "smtp.example.com", "port": 465, "tls": "implicit" },
 "request": {
-  "auth":    { "user": "{{account.email}}", "password": "{{secret.app_password}}" },
+  "auth":    { "user": "{{account.email}}", "password": "{{secrets.app_password}}" },
   "message": { "from": "{{account.email}}", "to": "{{input.to}}",
                "subject": "{{input.subject}}", "body": "{{input.body}}" }
 }</code></pre>
@@ -329,7 +329,7 @@ fixed shape per transport, so nothing is guessed.</p>
 <pre><code><span class="c">// imap — who reads, from where, and what is fetched</span>
 "endpoint": { "host": "imap.example.com", "port": 993, "tls": "implicit" },
 "request": {
-  "auth":    { "user": "{{account.email}}", "password": "{{secret.app_password}}" },
+  "auth":    { "user": "{{account.email}}", "password": "{{secrets.app_password}}" },
   "mailbox": "INBOX",
   "fetch":   { "limit": "{{input.limit}}" }
 }</code></pre>
@@ -453,21 +453,48 @@ file or a session is not a pack.</p>
 
 <h2><span class="n">6</span>The four namespaces</h2>
 
-<p>Every placeholder resolves against one of these. There is no fifth, and none of them touches the host, the
-filesystem or another call.</p>
+<p>Every placeholder resolves against one of four roots. There is no fifth, and none of them touches the host,
+the filesystem or another call.</p>
 
 <table>
-<thead><tr><th style="width:26%">Namespace</th><th>Resolves to</th></tr></thead>
+<thead><tr><th style="width:24%">Placeholder</th><th style="width:24%">Comes from</th><th>Resolves to</th></tr></thead>
 <tbody>
-<tr><td><code>{{defaults.x}}</code></td><td>A value declared in the pack's own defaults.</td></tr>
-<tr><td><code>{{account.x}}</code></td><td>A field filled by whoever created the account.</td></tr>
-<tr><td><code>{{secret.x}}</code></td><td>A secret read from the vault, decrypted in memory for the length of the call.</td></tr>
-<tr><td><code>{{input.x}}</code></td><td>A value sent by the caller, already validated against <code>fields</code>.</td></tr>
+<tr><td><code>{{defaults.x}}</code></td><td>pack <code>defaults</code></td><td>A value declared in the pack.</td></tr>
+<tr><td><code>{{account.x}}</code></td><td>pack <code>account.fields</code></td><td>A plain field filled by whoever created the account.</td></tr>
+<tr><td><code>{{secrets.x}}</code></td><td>pack <code>account.secrets</code></td><td>A secret read from the vault, decrypted in memory for the length of the call.</td></tr>
+<tr><td><code>{{input.x}}</code></td><td>method <code>fields</code></td><td>A value sent by the caller, already validated.</td></tr>
 </tbody>
 </table>
 
-<p>A value may take one filter: <code>{{input.name | default:"there"}}</code>. Nothing else is an expression.
-No conditions, no loops, no arithmetic. A pack that needs logic needs a new method, not a new language.</p>
+<p><code>account.</code> is an alias for <code>account.fields.</code>, kept because
+<code>{{account.email}}</code> reads and <code>{{account.fields.email}}</code> does not. It is the only alias in
+the format, and <code>account.fields.x</code> is not accepted: one way to write a thing.</p>
+
+<h3>6.1 A name may exist on both sides</h3>
+
+<p>An account can have a plain field and a secret with the same name, and that is not a mistake: an address is
+public, the password for it is not.</p>
+
+<pre><code>"account": {
+  "fields":  { "email": { "type": "email", "required": true } },
+  "secrets": { "email": { "required": true, "help": "The mailbox password." } }
+}
+
+"request": {
+  "auth": { "user": "{{account.email}}", "password": "{{secrets.email}}" }
+}</code></pre>
+
+<p>The prefix decides, always. There is no fallback from one to the other, and no rule that tries the secret
+first. A template that says <code>account.email</code> never reads the vault.</p>
+
+<p>The same qualification applies to the guide, and it is validated: <code>"field": "secrets.token"</code> is
+accepted only if <code>account.secrets.token</code> exists, and <code>"field": "token"</code> is refused for being
+ambiguous.</p>
+
+<h3>6.2 One filter, and nothing else</h3>
+
+<p>A value may take one filter: <code>{{input.name | default:"there"}}</code>. Nothing else is an expression. No
+conditions, no loops, no arithmetic. A pack that needs logic needs a new method, not a new language.</p>
 
 <h2><span class="n">7</span>What a pack never contains</h2>
 
@@ -491,7 +518,7 @@ No conditions, no loops, no arithmetic. A pack that needs logic needs a new meth
       "url": "https://myaccount.google.com/security" },
     { "text": "Create an app password for Mail.",
       "url": "https://myaccount.google.com/apppasswords" },
-    { "text": "Paste the 16 letters below.", "field": "app_password" }
+    { "text": "Paste the 16 letters below.", "field": "secrets.app_password" }
   ],
 
   "account": {
@@ -514,7 +541,7 @@ No conditions, no loops, no arithmetic. A pack that needs logic needs a new meth
       "transport": "smtp",
       "endpoint": { "host": "smtp.gmail.com", "port": 465, "tls": "implicit" },
       "request": {
-        "auth":    { "user": "{{account.email}}", "password": "{{secret.app_password}}" },
+        "auth":    { "user": "{{account.email}}", "password": "{{secrets.app_password}}" },
         "message": { "from": "{{account.display_name}} &lt;{{account.email}}&gt;",
                      "to": "{{input.to}}", "subject": "{{input.subject}}",
                      "body": "{{input.body}}" }
@@ -533,7 +560,7 @@ No conditions, no loops, no arithmetic. A pack that needs logic needs a new meth
       "transport": "imap",
       "endpoint": { "host": "imap.gmail.com", "port": 993, "tls": "implicit" },
       "request": {
-        "auth":    { "user": "{{account.email}}", "password": "{{secret.app_password}}" },
+        "auth":    { "user": "{{account.email}}", "password": "{{secrets.app_password}}" },
         "mailbox": "INBOX",
         "fetch":   { "limit": "{{input.limit}}" }
       },
@@ -561,7 +588,7 @@ creates an issue with state <code>open</code>, and a pack can demand exactly tha
   "guide": [
     { "text": "Create a fine-grained token with Issues: read and write.",
       "url": "https://github.com/settings/personal-access-tokens/new" },
-    { "text": "Paste the token below.", "field": "token" }
+    { "text": "Paste the token below.", "field": "secrets.token" }
   ],
 
   "account": {
@@ -588,7 +615,7 @@ creates an issue with state <code>open</code>, and a pack can demand exactly tha
       },
       "request": {
         "headers": {
-          "Authorization": "Bearer {{secret.token}}",
+          "Authorization": "Bearer {{secrets.token}}",
           "Accept": "application/vnd.github+json",
           "X-GitHub-Api-Version": "2022-11-28"
         },
@@ -618,7 +645,7 @@ creates an issue with state <code>open</code>, and a pack can demand exactly tha
       },
       "request": {
         "headers": {
-          "Authorization": "Bearer {{secret.token}}",
+          "Authorization": "Bearer {{secrets.token}}",
           "Accept": "application/vnd.github+json"
         },
         "query": { "state": "open", "per_page": "{{input.limit}}" }
@@ -661,7 +688,7 @@ a Stripe pack written today would fail on the first POST. Pretending otherwise i
 wrong thing.</p>
 
 <p><strong>Telegram</strong> puts the bot token in the URL path, not in a header:
-<code>https://api.telegram.org/bot{{secret.bot_token}}/sendMessage</code>. It works, because a secret may appear
+<code>https://api.telegram.org/bot{{secrets.bot_token}}/sendMessage</code>. It works, because a secret may appear
 in the endpoint, and it is the honest way to describe that API. But it is not an example about headers, so it
 lives in its own pack.</p>
 

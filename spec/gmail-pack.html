@@ -88,7 +88,7 @@ what you want when a pipeline is compromised: revoke it and the mailbox password
       "endpoint": { "host": "smtp.gmail.com", "port": 465, "tls": "implicit" },
       "request": {
         "auth.user":     "{{account.email}}",
-        "auth.password": "{{secret.app_password}}",
+        "auth.password": "{{secrets.app_password}}",
         "from":          "{{account.display_name}} &lt;{{account.email}}&gt;",
         "to":            "{{input.to}}",
         "subject":       "{{input.subject}}",
@@ -111,7 +111,7 @@ what you want when a pipeline is compromised: revoke it and the mailbox password
       "endpoint": { "host": "imap.gmail.com", "port": 993, "tls": "implicit" },
       "request": {
         "auth.user":     "{{account.email}}",
-        "auth.password": "{{secret.app_password}}",
+        "auth.password": "{{secrets.app_password}}",
         "mailbox":       "INBOX",
         "limit":         "{{input.limit}}"
       },
@@ -130,7 +130,7 @@ what you want when a pipeline is compromised: revoke it and the mailbox password
       "endpoint": { "host": "imap.gmail.com", "port": 993, "tls": "implicit" },
       "request": {
         "auth.user":     "{{account.email}}",
-        "auth.password": "{{secret.app_password}}",
+        "auth.password": "{{secrets.app_password}}",
         "mailbox":       "INBOX",
         "id":            "{{input.id}}"
       },
