@@ -194,13 +194,13 @@ pack can be shared, reviewed and kept in a repository.
 ## 3. Keys
 
 MICP has two kinds of key, and they answer different questions. Provider keys belong to the services, and
-there are many. The vault key belongs to the installation, and there is one.
+there are many. The vault key belongs to the server, and there is one.
 
 **Table 1. Keys in a MICP deployment.**
 
 | Key | Count | Function | Leaves the server |
 |---|---|---|---|
-| Vault key | one per installation | encrypts and decrypts stored credentials | never |
+| Vault key | one per server | encrypts and decrypts stored credentials | never |
 | Account credential | one per account | what the provider issued | only on the outbound call |
 | Access token | one per caller | which methods it may call | to that caller |
 
@@ -219,7 +219,7 @@ grant rows, and no usable secret.*
 ### 3.1 Storage and retrieval
 
 A credential is encrypted before it touches disk, with a random nonce per record and the record's address
-bound into the authenticated data: installation, integration, account, field. Copying a row into another
+bound into the authenticated data: server, integration, account, field. Copying a row into another
 account therefore fails to decrypt, which turns a database write into a non-event.
 
 ![Four moments of a credential](images/fig4.png)
@@ -524,7 +524,7 @@ than implied.
 | Credential scope | not in 0.2 | a token sees every account on the server; one token per account is the minimum fix |
 | Filtered discovery | implemented | only accounts the credential reaches, and enabled methods, appear |
 | Audit of calls | implemented | account, method, caller, outcome |
-| Vault, X25519 and AES-256-GCM | implemented | keygen, verify and rotate; one key per installation |
+| Vault, X25519 and AES-256-GCM | implemented | keygen, verify and rotate; one key per server |
 | Discovery endpoint | implemented | `GET /v1/discovery`, JSON and text |
 | Idempotency per request | not in 0.2 | a retry after a crash can repeat a call |
 | Signed calls with nonce | in progress | scoped tokens shipped; body signature next |
@@ -675,7 +675,7 @@ hand-edited host is caught before it is used. The secret is sealed with the publ
 row is written with the plain values, the ciphertext and the enabled methods. And the answer comes back with
 the account's full name.
 
-The sealed value is bound to its address: installation, integration, account and field are mixed into the
+The sealed value is bound to its address: server, integration, account and field are mixed into the
 authenticated data. Copying a ciphertext into another account's row does not decrypt.
 
 ### A.4 Using it
