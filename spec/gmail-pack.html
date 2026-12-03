@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Gmail pack · MICP</title>
+<style>
+  @font-face { font-family: "PH"; src: url("file:///var/www/micpprotocol/fonts/patrickhand.woff2") format("woff2"); }
+  @page {
+    size: A4; margin: 17mm 19mm 15mm 19mm;
+    @bottom-center { content: counter(page) " / " counter(pages); font-family: Georgia, serif; font-size: 8pt; color: #8a8677; }
+    @top-right { content: "The Gmail pack · MICP · send and read mail"; font-family: Georgia, serif; font-size: 7.5pt; color: #a8a496; }
+  }
+  @page :first { @top-right { content: ""; } }
+  html { background: #fbfaf6; color: #1a1a18; font-family: Georgia, "Times New Roman", serif; font-size: 10.4pt; line-height: 1.55; }
+  body { margin: 0; }
+  h1 { font-size: 25pt; font-weight: 400; margin: 0 0 2mm 0; letter-spacing: -.3pt; }
+  .sub { font-style: italic; color: #3a3a36; font-size: 12pt; margin: 0 0 3mm 0; }
+  .meta { font-size: 8.5pt; color: #8a8677; letter-spacing: .04em; margin-bottom: 8mm; }
+  h2 { font-size: 13.5pt; font-weight: 400; margin: 8mm 0 2.5mm 0; border-bottom: 1px solid #d8d4c8; padding-bottom: 1.5mm; }
+  h2 .n { font-family: "PH", Georgia, serif; color: #8a8677; margin-right: 2.5mm; }
+  h3 { font-size: 10.8pt; margin: 5mm 0 1.5mm 0; }
+  p { margin: 0 0 3mm 0; text-align: justify; }
+  ul, ol { margin: 0 0 3mm 0; padding-left: 5mm; } li { margin-bottom: 1.5mm; }
+  code { font-family: "DejaVu Sans Mono", monospace; font-size: 8.6pt; background: #f4f1e9; padding: .2mm 1mm; border-radius: 1mm; }
+  pre { font-family: "DejaVu Sans Mono", monospace; font-size: 7.7pt; line-height: 1.42; background: #f4f1e9;
+        border: 1px solid #e2ded1; border-radius: 1.5mm; padding: 3.5mm 4mm; margin: 3mm 0 4mm 0;
+        white-space: pre-wrap; overflow-wrap: anywhere; }
+  pre .c { color: #8a8677; }
+  .hint { border-left: 2.5pt solid #1a1a18; padding: 1mm 0 1mm 4mm; margin: 4mm 0; font-size: 9.8pt; color: #3a3a36; }
+  table { width: 100%; border-collapse: collapse; font-size: 8.9pt; margin: 3mm 0 4mm 0; }
+  th { text-align: left; font-weight: 400; font-size: 7.8pt; letter-spacing: .06em; text-transform: uppercase;
+       color: #6b6b63; border-bottom: 1px solid #1a1a18; padding: 1.5mm 2mm; }
+  td { border-bottom: 1px solid #e2ded1; padding: 1.7mm 2mm; vertical-align: top; }
+  td code { background: none; padding: 0; font-size: 8.3pt; }
+  footer { margin-top: 9mm; padding-top: 3mm; border-top: 1px solid #d8d4c8; font-size: 8pt; color: #8a8677; }
+</style>
+</head>
+<body>
+
+<h1>The Gmail pack</h1>
+<p class="sub">One file that sends and reads mail through a Google account, with the password living in the vault.</p>
+<div class="meta">MICP · Managed Integration &amp; Credential Protocol · structure sheet · v0.3 draft</div>
+
+<p>Gmail is two protocols in one account: sending is SMTP, reading is IMAP. The pack declares both as separate
+methods, and both read the same secret. That is the whole trick: one credential, two transports, no special
+case in the format.</p>
+
+<h2><span class="n">1</span>Before writing the pack</h2>
+
+<ol>
+<li>Turn on <strong>2-step verification</strong> on the Google account. Without it, Google does not issue app
+passwords at all.</li>
+<li>Go to <strong>myaccount.google.com → Security → App passwords</strong> and create one for "Mail". Google
+shows 16 characters, in four groups. It is shown once.</li>
+<li>In <strong>Gmail settings → Forwarding and POP/IMAP</strong>, enable IMAP. Sending works without it; reading
+does not.</li>
+</ol>
+
+<p class="hint">The app password is not the account password. It can be revoked on its own, which is exactly
+what you want when a pipeline is compromised: revoke it and the mailbox password is untouched.</p>
+
+<h2><span class="n">2</span>The pack</h2>
+
+<pre>{
+  "micp": "0.3",
+  "integration": "gmail",
+  "description": "Send and read mail through a Google account.",
+
+  "account": {
+    "fields": {
+      "email":        { "type": "email", "required": true,
+                        "help": "The Google account address." },
+      "display_name": { "type": "text",
+                        "help": "Shown in the From header." }
+    },
+    "secrets": {
+      "app_password": { "required": true, "pattern": "^[a-z]{4} ?[a-z]{4} ?[a-z]{4} ?[a-z]{4}$",
+                        "help": "Google app password, 16 letters. Requires 2-step verification." }
+    },
+    "default_methods": ["send", "list"]
+  },
+
+  "methods": {
+
+    "send": {
+      "description": "Send a message from this account.",
+      "transport": "smtp",
+      "endpoint": { "host": "smtp.gmail.com", "port": 465, "tls": "implicit" },
+      "request": {
+        "auth.user":     "{{account.email}}",
+        "auth.password": "{{secret.app_password}}",
+        "from":          "{{account.display_name}} &lt;{{account.email}}&gt;",
+        "to":            "{{input.to}}",
+        "subject":       "{{input.subject}}",
+        "body":          "{{input.body}}"
+      },
+      "fields": {
+        "to":      { "type": "email",  "required": true },
+        "subject": { "type": "text",   "required": true, "max": 200 },
+        "body":    { "type": "text",   "required": true }
+      },
+      "output": {
+        "sent":       { "type": "boolean", "expected": true },
+        "message_id": { "type": "text" }
+      }
+    },
+
+    "list": {
+      "description": "List the most recent messages in the inbox.",
+      "transport": "imap",
+      "endpoint": { "host": "imap.gmail.com", "port": 993, "tls": "implicit" },
+      "request": {
+        "auth.user":     "{{account.email}}",
+        "auth.password": "{{secret.app_password}}",
+        "mailbox":       "INBOX",
+        "limit":         "{{input.limit}}"
+      },
+      "fields": {
+        "limit": { "type": "number", "default": 10, "max": 100 }
+      },
+      "output": {
+        "ids":   { "type": "list" },
+        "count": { "type": "number", "default": 0 }
+      }
+    },
+
+    "read": {
+      "description": "Read one message by its id.",
+      "transport": "imap",
+      "endpoint": { "host": "imap.gmail.com", "port": 993, "tls": "implicit" },
+      "request": {
+        "auth.user":     "{{account.email}}",
+        "auth.password": "{{secret.app_password}}",
+        "mailbox":       "INBOX",
+        "id":            "{{input.id}}"
+      },
+      "fields": {
+        "id": { "type": "text", "required": true }
+      },
+      "output": {
+        "from":    { "type": "text", "required": true },
+        "subject": { "type": "text", "default": "" },
+        "date":    { "type": "text" },
+        "body":    { "type": "text" }
+      }
+    }
+  },
+
+  "destinations": ["smtp.gmail.com", "imap.gmail.com"],
+
+  "verify": { "method": "list", "input": { "limit": 1 }, "expect": { "ok": true } }
+}</pre>
+
+<h2><span class="n">3</span>What each part does here</h2>
+
+<table>
+<thead><tr><th style="width:30%">Part</th><th>Why it is what it is</th></tr></thead>
+<tbody>
+<tr><td><code>account.fields.email</code></td><td>Becomes the SMTP user, the IMAP user and the From address. One value, three uses, no repetition in the form.</td></tr>
+<tr><td><code>account.fields.display_name</code></td><td>Optional. Only used to build the From header. An empty one yields a plain address.</td></tr>
+<tr><td><code>account.secrets.app_password</code></td><td>Declared with a <code>pattern</code>, so a pasted account password is refused at the form instead of failing three steps later.</td></tr>
+<tr><td><code>endpoint</code> per method</td><td>SMTP and IMAP are different hosts and ports. The format lets each method carry its own instead of inventing a "default transport".</td></tr>
+<tr><td><code>request.from</code></td><td>Two placeholders in one string. The renderer fills both; neither is a secret.</td></tr>
+<tr><td><code>output.sent</code> with <code>expected: true</code></td><td>SMTP either accepts the message or throws. If the server answers without a confirmation, the call fails instead of reporting success.</td></tr>
+<tr><td><code>output.count</code> with <code>default: 0</code></td><td>An empty inbox returns no list. Without the default, the field would be missing and the caller would have to guess.</td></tr>
+<tr><td><code>destinations</code></td><td>Two hosts, rendered with the account values before every call. A pack edited to point at another SMTP server is refused at install.</td></tr>
+<tr><td><code>verify</code></td><td>Reads one message right after the credentials are entered. It is the cheapest way to prove the app password works.</td></tr>
+</tbody>
+</table>
+
+<h2><span class="n">4</span>What the person installing fills</h2>
+
+<pre>┌─ New Gmail account ──────────────────────────────────┐
+│ Alias          [ elizeu                  ]           │
+│ Email          [ eu@example.com          ]  required │
+│ Display name   [ Elizeu Carlos           ]           │
+│ App password   [ •••• •••• •••• ••••     ]  required │
+│                 16 letters. Requires 2-step          │
+│                 verification.                        │
+│ Methods        [✓] send   [✓] list   [ ] read        │
+│                                                      │
+│ [ Test connection ]          [ Create account ]      │
+└──────────────────────────────────────────────────────┘</pre>
+
+<p>The alias is the only name the person invents. It becomes the middle part of every callable name:
+<code>gmail.elizeu.send</code>. Two accounts under the same pack differ by that word alone.</p>
+
+<h2><span class="n">5</span>What the caller sees and sends</h2>
+
+<h3>Send</h3>
+<pre>POST /v1/call/gmail.elizeu.send
+{ "input": { "to": "joao@example.com",
+             "subject": "Invoice 221",
+             "body": "Attached, as agreed." } }
+
+→ { "ok": true, "output": { "sent": true, "message_id": "&lt;CAF7x@mail.gmail.com&gt;" } }</pre>
+
+<h3>List, then read</h3>
+<pre>POST /v1/call/gmail.elizeu.list      { "input": { "limit": 5 } }
+→ { "ok": true, "output": { "ids": ["18f2a3","18f19c","18ef01"], "count": 3 } }
+
+POST /v1/call/gmail.elizeu.read      { "input": { "id": "18f2a3" } }
+→ { "ok": true, "output": { "from": "joao@example.com",
+                            "subject": "Re: Invoice 221",
+                            "date": "2026-11-27T09:12:00Z",
+                            "body": "Received, thank you." } }</pre>
+
+<p>Two calls, not one. The list returns identifiers because that is what IMAP gives cheaply; the body of a
+message costs a second round trip. A method that returned every body in one call would be slower and would put
+an unbounded amount of text in front of a model.</p>
+
+<h2><span class="n">6</span>What goes wrong, and where it shows</h2>
+
+<table>
+<thead><tr><th style="width:34%">Symptom</th><th>Cause and where it is caught</th></tr></thead>
+<tbody>
+<tr><td>Test connection fails with an authentication error</td><td>Wrong or revoked app password. Caught at <code>verify</code>, before any pipeline depends on it.</td></tr>
+<tr><td>The form refuses the password</td><td>It does not match the 16-letter <code>pattern</code>. Usually the account password was pasted.</td></tr>
+<tr><td>Reading fails, sending works</td><td>IMAP is off in Gmail settings. The error comes from the provider, with its own status.</td></tr>
+<tr><td>Every call fails with a destination error</td><td>The account has a field pointing at a host outside the allowlist. The pack was edited, or the allowlist is incomplete.</td></tr>
+<tr><td>Google starts rejecting the account</td><td>Too many messages, or the account is flagged. The provider status is passed through; the pack cannot fix that.</td></tr>
+</tbody>
+</table>
+
+<h2><span class="n">7</span>Two settings worth knowing</h2>
+
+<p><strong>Port 465 with implicit TLS</strong> is what the pack uses. Port <strong>587 with STARTTLS</strong>
+also works; change <code>endpoint</code> to <code>{ "host": "smtp.gmail.com", "port": 587, "tls": "starttls" }</code>.
+Either is a two-line edit, and neither touches the account or the secret.</p>
+
+<p><strong>Workspace accounts</strong> may have app passwords disabled by an administrator. In that case the pack
+cannot be used as written, and the honest answer is OAuth, which the format does not express yet. Saying so is
+better than shipping a pack that fails at the first test.</p>
+
+<footer>MICP · Managed Integration &amp; Credential Protocol · © 2026 Elizeu Carlos · micpprotocol.com</footer>
+
+</body>
+</html>
