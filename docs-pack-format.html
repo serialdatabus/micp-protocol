@@ -39,6 +39,7 @@
   h2 { font-size:23px; font-weight:400; margin:38px 0 12px; padding-bottom:8px; border-bottom:1px solid var(--rule); }
   h2 .n { font-family:var(--hand); color:var(--ink-3); margin-right:10px; }
   h3 { font-size:17px; margin:26px 0 8px; }
+  h4 { font-size:14.5px; margin:20px 0 6px; font-weight:400; font-style:italic; color:var(--ink-2); }
   p { margin:0 0 14px; text-align:justify; }
   ul, ol { margin:0 0 16px; padding-left:22px; } li { margin-bottom:7px; }
 
@@ -117,6 +118,7 @@ seeing anybody else's data.</p>
     "&lt;method&gt;": {
       "description": "&lt;one line&gt;",
       "transport": "http" | "smtp" | "imap",
+      "format":    "json" | "text" | "none",        <span class="c">// http only, optional</span>
       "endpoint":  { <span class="c">… per transport …</span> },
       "request":   { <span class="c">… per transport …</span> },
       "fields":    { <span class="c">&lt;input&gt;: {type, required?, default?, max?, values?}</span> },
@@ -284,6 +286,69 @@ the right is where the value lives in the object above.</p>
   "count": { "path": "imap.count", "type": "number", "default": 0 }
 }</code></pre>
 
+<h3>5.4 The response format</h3>
+
+<p>A call is a request that ends with one response. Nothing streams, nothing stays open. That is what makes
+<code>expected</code>, <code>default</code> and the audit possible: a call that never ends cannot be validated or
+recorded.</p>
+
+<p><code>format</code> says how the bytes become an object. It has three values, and the default is almost always
+right.</p>
+
+<table>
+<thead><tr><th style="width:14%">Value</th><th style="width:26%">Body becomes</th><th>When it is the right choice</th></tr></thead>
+<tbody>
+<tr><td><code>json</code></td><td>Parsed object or array</td><td>The default. Most integrations answer JSON.</td></tr>
+<tr><td><code>text</code></td><td>The raw string</td><td>Health checks, plain-text feeds, an answer that is only meaningful as a phrase.</td></tr>
+<tr><td><code>none</code></td><td><code>null</code></td><td>No body worth reading: a <code>204</code>, a webhook acknowledgement, a provider that echoes garbage.</td></tr>
+</tbody>
+</table>
+
+<h4>What the server does when the pack says nothing</h4>
+
+<p>An integration cannot be trusted to label its own answer: JSON arrives as <code>text/plain</code>, and an
+error page arrives as <code>200 text/html</code>. So the server sniffs, in this order:</p>
+
+<ol>
+<li>Empty body with <code>204</code> or <code>304</code>: <code>body</code> is <code>null</code>.</li>
+<li>Content type contains <code>json</code>: parse it.</li>
+<li>Body starts with <code>{</code> or <code>[</code>: try to parse it.</li>
+<li>It parses: <code>body</code> is the object.</li>
+<li>Otherwise: <code>body</code> is the string.</li>
+</ol>
+
+<p>Declaring the format is therefore optional, and it is a guard rather than a hint. A pack that says
+<code>"format": "json"</code> refuses a body that is not JSON, instead of handing the caller a page of HTML that
+looks like data.</p>
+
+<pre><code><span class="c">// the three nets, in the order they catch a bad answer</span>
+"format": "json",                                     <span class="c">// 1. the body must be JSON</span>
+"output": {
+  "ok":  { "path": "body.ok", "type": "boolean", "expected": true },   <span class="c">// 2. and must say ok</span>
+  "id":  { "path": "body.id", "type": "text", "required": true }       <span class="c">// 3. and must carry an id</span>
+}</code></pre>
+
+<p>The third net is the one that matters most, because it catches the quiet failure: a valid JSON answer that
+says <code>{"ok": false}</code> with an HTTP status of <code>200</code>.</p>
+
+<p>Errors are not exceptions to this. A <code>400</code> with a JSON body keeps that body, so a pack can read the
+provider's own message:</p>
+
+<pre><code>"output": { "message": { "path": "body.error.message", "type": "text", "default": "" } }</code></pre>
+
+<h4>What is deliberately out of scope</h4>
+
+<ul>
+<li><strong>Streams.</strong> No NDJSON, no server-sent events, no sockets. A call ends with one response.</li>
+<li><strong>Files.</strong> A returned PDF is not an output field. Artifacts belong to the layer that stores them.</li>
+<li><strong>Uploads.</strong> Multipart with file parts is not a request template.</li>
+<li><strong>XML, SOAP, form encoding and CSV.</strong> The tail is small and the cost is a second grammar. A
+deployment that needs it writes an adapter, and the protocol is unchanged.</li>
+</ul>
+
+<p class="note">A call is a deterministic mapping: one request in, one response out. A pack that needs a stream, a
+file or a session is not a pack.</p>
+
 <h2><span class="n">6</span>The four namespaces</h2>
 
 <p>Every placeholder resolves against one of these. There is no fifth, and none of them touches the host, the
@@ -406,12 +471,14 @@ No conditions, no loops, no arithmetic. A pack that needs logic needs a new meth
 
 <h2><span class="n">10</span>Where this is going</h2>
 
-<p>Three changes make up the 0.3 draft, and they break compatibility on purpose so that they break once:</p>
+<p>Four changes make up the 0.3 draft, and they break compatibility on purpose so that they break once:</p>
 
 <ol>
 <li><strong>The account schema replaces the account list.</strong> A pack is a type; accounts are created by whoever installs it.</li>
 <li><strong>The request has a fixed shape per transport.</strong> Headers, query and body have a home; the verb stays with the address.</li>
 <li><strong>The guide says what to do before the form.</strong> Sentences with a link and a field, no logic.</li>
+<li><strong>The response format is declared, with three values.</strong> <code>json</code>, <code>text</code>,
+<code>none</code>, and a sniffing rule when the pack says nothing.</li>
 </ol>
 
 <p>Two things remain open and are not solved by this document: an <strong>exchange</strong> block for OAuth
