@@ -202,13 +202,38 @@ name and the marks are published. Where it was found is nobody's business outsid
 
 <h2>7. Who decides what appears</h2>
 
-<pre><code>credential ──► server resolves ──► the accounts this credential can reach
-                                ──► the integrations that still have one
-                                ──► the methods enabled on those accounts</code></pre>
+<p>A credential, and inside it a set of grants. Nothing else, and no parameter that can widen it.</p>
 
-<p>A deployment may bind a credential to one account, to several, or to all of them. What it must never do is
-return an account the credential cannot call. Hiding a method from the list and accepting the call anyway is not
-a filter: it is a lie with a delay.</p>
+<pre><code>{
+  "token":  "pipeline-conteudo",          <span class="c">// a name, shown in the audit</span>
+  "grants": [
+    { "integration": "gmail",   "account": "elizeu",  "method": "*"    },
+    { "integration": "gmail",   "account": "support", "method": "send" },
+    { "integration": "youtube", "account": "*",       "method": "upload" }
+  ]
+}</code></pre>
+
+<p>One grant is a triple: integration, account, method. Each part may be <code>*</code>, meaning all. That is
+the whole permission model, and it is enough for a server shared by several clients, because the token is the
+boundary.</p>
+
+<pre><code>token ──► grants ──► integrations that still have a granted account
+                 ──► accounts granted inside them
+                 ──► methods granted inside those accounts</code></pre>
+
+<table>
+<thead><tr><th style="width:34%">Rule</th><th>Consequence</th></tr></thead>
+<tbody>
+<tr><td>The filter is the same in discovery and in the call</td><td>A method that is not listed answers <code>unknown_method</code>. Nothing is announced that cannot be used, and nothing is accepted that was not announced.</td></tr>
+<tr><td>A thing that exists but is not granted looks like a thing that does not exist</td><td>Otherwise discovery would double as a map of the server.</td></tr>
+<tr><td>The token's name is what the audit records</td><td><code>pipeline-conteudo · gmail · elizeu · send · ok · 214 ms</code>. Reading the log does not require another lookup.</td></tr>
+<tr><td>Revoking a token revokes everything at once</td><td>One row, one date. Rotating means a new token carrying the same grants.</td></tr>
+</tbody>
+</table>
+
+<p>The server stores a hash of the token, never the value, and shows the value once, at creation. A deployment
+with one person and one token uses a single grant with <code>*</code> in every part; the same code serves a
+server with ten clients.</p>
 
 <h2>8. The text projection</h2>
 
