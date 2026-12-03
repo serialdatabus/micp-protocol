@@ -392,8 +392,12 @@ the right is where the value lives in the object above.</p>
 <code>expected</code>, <code>default</code> and the audit possible: a call that never ends cannot be validated or
 recorded.</p>
 
-<p><code>format</code> says how the bytes become an object. It has three values, and the default is almost always
-right.</p>
+<p><code>format</code> is the type of the <em>response</em>. It says how the bytes that come back become an
+object. The request is not configurable in the same way: when <code>body</code> is an object, the server sends it
+as JSON, and a pack that needs another content type declares it in <code>headers</code>.</p>
+
+<p>So <code>"format": "none"</code> on a method that posts a JSON body means exactly what it looks like: the body
+goes, the answer is discarded. Three values, and the default is almost always right.</p>
 
 <table>
 <thead><tr><th style="width:14%">Value</th><th style="width:26%">Body becomes</th><th>When it is the right choice</th></tr></thead>
@@ -403,6 +407,28 @@ right.</p>
 <tr><td><code>none</code></td><td><code>null</code></td><td>No body worth reading: a <code>204</code>, a webhook acknowledgement, a provider that echoes garbage.</td></tr>
 </tbody>
 </table>
+
+<h4>Fire and ignore</h4>
+
+<pre><code>"fire": {
+  "description": "Post a message. The body of the answer is ignored.",
+  "transport": "http",
+  "format": "none",                                  <span class="c">// the answer is not read</span>
+  "endpoint": { "verb": "POST", "url": "https://hooks.example.com/{{account.path}}" },
+  "request": {
+    "headers": { "Authorization": "Bearer {{secrets.token}}" },
+    "body":    { "text": "{{input.text}}" }          <span class="c">// still sent as JSON</span>
+  },
+  "fields": { "text": { "type": "text", "required": true } }
+}</code></pre>
+
+<p>With no <code>output</code>, the caller receives <code>{"ok": true, "output": null}</code>, and the audit keeps
+the provider's status code. Declaring one field turns "anything that is not an error" into a real check:</p>
+
+<pre><code>"output": { "accepted": { "path": "status", "type": "number", "expected": 202 } }</code></pre>
+
+<p>What does not exist is a call that returns before the provider answers. That is a queue, with a worker,
+retries and a stored state, and it belongs to the platform's scheduler, not to a pack.</p>
 
 <h4>What the server does when the pack says nothing</h4>
 
