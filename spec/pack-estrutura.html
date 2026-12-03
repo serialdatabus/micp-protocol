@@ -71,6 +71,7 @@ why the account list is gone from the format and replaced by a schema of the fie
     "&lt;method&gt;": {
       "description": "&lt;one line&gt;",
       "transport": "http" | "smtp" | "imap",
+      "format":    "json" | "text" | "none",       <span class="c">// http only, optional</span>
       "endpoint":  { <span class="c">… per transport …</span> },
       "request":   { <span class="c">&lt;key&gt;: "&lt;template with {{placeholders}}&gt;"</span> },
       "fields":    { <span class="c">&lt;input field&gt;: {type, required?, default?, max?, values?&gt;</span> },
@@ -127,6 +128,7 @@ in the discovery, or in a prompt.</p>
 <tbody>
 <tr><td><code>description</code></td><td class="req">required</td><td>One line. It reaches the model, so it should say what the method does, not how.</td></tr>
 <tr><td><code>transport</code></td><td class="req">required</td><td><code>http</code>, <code>smtp</code> or <code>imap</code>. There is no shell and no arbitrary code.</td></tr>
+<tr><td><code>format</code></td><td class="req">optional</td><td>HTTP only: how the answer is read. <code>json</code> (default), <code>text</code>, <code>none</code>.</td></tr>
 <tr><td><code>endpoint</code></td><td class="req">required</td><td>Where the request goes. For <code>http</code>: <code>verb</code> and <code>url</code>. For <code>smtp</code> and <code>imap</code>: <code>host</code>, <code>port</code>, <code>tls</code>.</td></tr>
 <tr><td><code>request</code></td><td class="req">required</td><td>The template: dotted keys become nested objects, values may use placeholders. This never leaves the server.</td></tr>
 <tr><td><code>fields</code></td><td class="req">required</td><td>What the caller fills. Each becomes an input the discovery announces, with its type and limits.</td></tr>
