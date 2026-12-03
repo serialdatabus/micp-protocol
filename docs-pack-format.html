@@ -193,7 +193,8 @@ created; the person installing does.</p>
 <thead><tr><th style="width:20%">Key</th><th style="width:11%"></th><th>Meaning</th></tr></thead>
 <tbody>
 <tr><td><code>description</code></td><td class="req">required</td><td>One line. It reaches the model, so it says what the method does, not how.</td></tr>
-<tr><td><code>transport</code></td><td class="req">required</td><td><code>http</code>, <code>smtp</code> or <code>imap</code>. There is no shell and no arbitrary code.</td></tr>
+<tr><td><code>transport</code></td><td class="req">required</td><td><code>http</code>, <code>smtp</code> or <code>imap</code>. There is no shell and no arbitrary code.</td></tr><tr><td><code>transport</code></td><td class="req">required</td><td><code>http</code>, <code>smtp</code> or <code>imap</code>. There is no shell and no arbitrary code.</td></tr>
+<tr><td><code>format</code></td><td class="req">optional</td><td>HTTP only: <code>json</code>, <code>text</code> or <code>none</code>. Defaults to sniffing the body. See 5.4.</td></tr>
 <tr><td><code>endpoint</code></td><td class="req">required</td><td>Where the request goes, and the verb for HTTP.</td></tr>
 <tr><td><code>request</code></td><td class="req">required</td><td>The template. Its shape depends on the transport. Never leaves the server.</td></tr>
 <tr><td><code>fields</code></td><td class="req">required</td><td>What the caller fills. Each becomes an input announced in discovery.</td></tr>
