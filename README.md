@@ -678,15 +678,15 @@ the account's full name.
 The sealed value is bound to its address: installation, integration, account and field are mixed into the
 authenticated data. Copying a ciphertext into another account's row does not decrypt.
 
-### A.4 Testing the connection
+### A.4 The first call is the test
 
-```http
-POST /v1/accounts/gmail.elizeu/verify
-→ { "ok": true, "latency_ms": 412, "checked": "list" }
-```
+There is no test method and no test block. A pack declares only what people use. The first real call answers the
+question: the server returns `unauthorized` when the credential is wrong, and names the provider when the
+provider refuses.
 
-This runs the `verify` block from the pack with the credentials that were just stored. It is the difference
-between a form that accepts input and a connection that works.
+A client may offer a *Test connection* button, and that is a client decision: it calls any enabled read method
+(an `imap` one, or an `http` one with `GET`) and shows the answer. A pack that only sends has nothing to test
+without writing.
 
 ### A.5 Using it
 
