@@ -66,7 +66,7 @@
   @media (max-width:620px) {
     body { font-size:16.5px; }
     header.paper { padding-top:40px; }
-    pre { font-size:11.6px; }
+    pre { font-size:11.6px; white-space:pre-wrap; overflow-wrap:anywhere; }
     table { font-size:13.6px; }
   }
 </style>
@@ -444,6 +444,122 @@ No conditions, no loops, no arithmetic. A pack that needs logic needs a new meth
   "destinations": ["smtp.gmail.com", "imap.gmail.com"],
   "verify": { "method": "list", "input": { "limit": 1 }, "expect": { "ok": true } }
 }</code></pre>
+
+<h3>8.2 A pack that sends headers: GitHub</h3>
+
+<p>Gmail uses SMTP and IMAP, so it never touches a header. GitHub is the opposite case: three headers, one of
+them the credential, and a JSON body. It is also a good example because the answer has to be checked: GitHub
+creates an issue with state <code>open</code>, and a pack can demand exactly that.</p>
+
+<pre><code>{
+  "micp": "0.3",
+  "integration": "github",
+  "description": "Open and list issues in a repository.",
+
+  "account": {
+    "guide": [
+      { "text": "Create a fine-grained token with Issues: read and write.",
+        "url": "https://github.com/settings/personal-access-tokens/new" }
+    ],
+    "fields": {
+      "owner": { "type": "text", "required": true, "help": "User or organisation." },
+      "repo":  { "type": "text", "required": true, "help": "Repository name, without the owner." }
+    },
+    "secrets": {
+      "token": { "required": true, "pattern": "^(github_pat_|ghp_)",
+                 "help": "Fine-grained personal access token." }
+    },
+    "default_methods": ["create_issue", "list_issues"]
+  },
+
+  "methods": {
+
+    "create_issue": {
+      "description": "Open an issue in the repository.",
+      "transport": "http",
+      "format": "json",
+      "endpoint": {
+        "verb": "POST",
+        "url": "https://api.github.com/repos/{{account.owner}}/{{account.repo}}/issues"
+      },
+      "request": {
+        "headers": {
+          "Authorization": "Bearer {{secret.token}}",
+          "Accept": "application/vnd.github+json",
+          "X-GitHub-Api-Version": "2022-11-28"
+        },
+        "body": {
+          "title": "{{input.title}}",
+          "body":  "{{input.body}}"
+        }
+      },
+      "fields": {
+        "title": { "type": "text", "required": true, "max": 256 },
+        "body":  { "type": "text" }
+      },
+      "output": {
+        "number": { "path": "body.number",   "type": "number", "required": true },
+        "url":    { "path": "body.html_url", "type": "text" },
+        "state":  { "path": "body.state",    "type": "text", "expected": "open" }
+      }
+    },
+
+    "list_issues": {
+      "description": "List the open issues in the repository.",
+      "transport": "http",
+      "format": "json",
+      "endpoint": {
+        "verb": "GET",
+        "url": "https://api.github.com/repos/{{account.owner}}/{{account.repo}}/issues"
+      },
+      "request": {
+        "headers": {
+          "Authorization": "Bearer {{secret.token}}",
+          "Accept": "application/vnd.github+json"
+        },
+        "query": { "state": "open", "per_page": "{{input.limit}}" }
+      },
+      "fields": {
+        "limit": { "type": "number", "default": 10, "max": 100 }
+      },
+      "output": {
+        "issues": { "path": "body", "type": "list" }
+      }
+    }
+  },
+
+  "destinations": ["api.github.com"],
+
+  "verify": { "method": "list_issues", "input": { "limit": 1 }, "expect": { "ok": true } }
+}</code></pre>
+
+<p>Four things to notice, and none of them is special to GitHub:</p>
+
+<table>
+<thead><tr><th style="width:26%">What</th><th>Why it is written that way</th></tr></thead>
+<tbody>
+<tr><td><code>Authorization</code> in <code>headers</code></td><td>The credential travels in a header, read from the vault at call time. It never appears in the pack, the discovery or the prompt.</td></tr>
+<tr><td><code>Accept</code> and <code>X-GitHub-Api-Version</code></td><td>Plain strings, no placeholder. They are part of how this provider expects to be spoken to, not part of what the caller chooses.</td></tr>
+<tr><td><code>query</code> on the GET</td><td>Parameters go in the URL, not in a body. Declaring them in <code>query</code> is what makes that explicit; the server escapes and joins them.</td></tr>
+<tr><td><code>"path": "body"</code></td><td>The list endpoint answers with a JSON array, so the whole body is the list. A path can point at the root of the body, not only at a field inside it.</td></tr>
+</tbody>
+</table>
+
+<p>The <code>state</code> field with <code>expected: "open"</code> is the quiet guard: GitHub answers
+<code>201</code> when it creates an issue, and a pack that expects <code>open</code> will fail if it ever answers
+something else instead of reporting a success that did not happen.</p>
+
+<h4>Two examples that people ask for, and why they are not here</h4>
+
+<p><strong>Stripe</strong> is the first name that comes up, and it does not fit: its API expects
+<code>application/x-www-form-urlencoded</code> bodies, not JSON. Since the format does not carry a form encoder,
+a Stripe pack written today would fail on the first POST. Pretending otherwise in an example would teach the
+wrong thing.</p>
+
+<p><strong>Telegram</strong> puts the bot token in the URL path, not in a header:
+<code>https://api.telegram.org/bot{{secret.bot_token}}/sendMessage</code>. It works, because a secret may appear
+in the endpoint, and it is the honest way to describe that API. But it is not an example about headers, so it
+lives in its own pack.</p>
 
 <h2><span class="n">9</span>The smallest pack</h2>
 
