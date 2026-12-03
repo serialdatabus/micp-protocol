@@ -35,6 +35,7 @@ may choose, and we argue that existing tool-calling protocols sit above this lay
 7. [Conformance](#7-conformance)
 8. [Status of this document](#8-status-of-this-document)
 9. [Beyond agents](#9-beyond-agents)
+A. [A pack from start to finish](#appendix-a-a-pack-from-start-to-finish)
 
 ---
 
@@ -554,6 +555,192 @@ a person asked for it is a detail the server records and does not need to know.
 
 ---
 
+## Appendix A. A pack from start to finish
+
+The protocol is easier to see in one concrete case. This appendix follows a Gmail pack from the moment
+somebody writes it to the moment an agent sends a message through it.
+
+> A word on version. The body of this paper describes 0.2, where a pack carries accounts. This appendix uses
+> the account schema proposed for 0.3, because accounts belong to whoever installs the pack and not to whoever
+> writes it. Everything else is unchanged: the same two endpoints, the same envelope, the same vault.
+
+### A.1 The pack
+
+A pack is a type, not an instance. It contains no account, no address and no password, so the same file serves
+one person or a thousand customers.
+
+```json
+{ "micp": "0.3",
+  "integration": "gmail",
+  "description": "Send and read mail through a Google account.",
+
+  "account": {
+    "fields": {
+      "email":        { "type": "email", "required": true, "help": "The Google account address." },
+      "display_name": { "type": "text",  "help": "Shown in the From header." }
+    },
+    "secrets": {
+      "app_password": { "required": true,
+                        "help": "Google app password, 16 characters. Requires 2-step verification." }
+    },
+    "default_methods": ["send", "list"]
+  },
+
+  "methods": {
+    "send": {
+      "description": "Send a message.",
+      "transport": "smtp",
+      "endpoint": { "host": "smtp.gmail.com", "port": 465, "tls": "implicit" },
+      "request": {
+        "auth.user":     "{{account.email}}",
+        "auth.password": "{{secret.app_password}}",
+        "from":          "{{account.display_name}} <{{account.email}}>",
+        "to":            "{{input.to}}",
+        "subject":       "{{input.subject}}",
+        "body":          "{{input.body}}"
+      },
+      "fields": {
+        "to":      { "type": "email", "required": true },
+        "subject": { "type": "text",  "required": true, "max": 200 },
+        "body":    { "type": "text",  "required": true }
+      },
+      "output": { "message_id": { "path": "smtp.message_id", "type": "text" } }
+    },
+
+    "list": {
+      "description": "List recent messages in the inbox.",
+      "transport": "imap",
+      "endpoint": { "host": "imap.gmail.com", "port": 993, "tls": "implicit" },
+      "request": {
+        "auth.user":     "{{account.email}}",
+        "auth.password": "{{secret.app_password}}",
+        "mailbox":       "INBOX",
+        "limit":         "{{input.limit}}"
+      },
+      "fields": {
+        "query": { "type": "text" },
+        "limit": { "type": "number", "max": 50, "default": 10 }
+      },
+      "output": { "ids": { "path": "imap.ids", "type": "list" } }
+    }
+  },
+
+  "destinations": ["smtp.gmail.com", "imap.gmail.com"],
+
+  "verify": { "method": "list", "input": { "limit": 1 }, "expect": { "ok": true } }
+}
+```
+
+### A.2 Installing the pack
+
+The pack is validated twice: by the tool that wrote it, and by the server that receives it. Both check
+placeholders that resolve, a transport from the allowed set, a destination allowlist, and a `verify` that names
+a method which exists.
+
+```http
+POST /v1/packs
+→ { "ok": true, "integration": "gmail", "sha256": "9f2c…" }
+
+GET /v1/discovery
+→ { "micp": "0.3", "integrations": [] }
+```
+
+That empty answer is the important part. Installing a pack creates nothing to call. The server holds a type; it
+does not hold a mailbox. A pack that shipped with an account would announce a connection nobody made, and would
+carry somebody else's address in a file meant to be shared.
+
+### A.3 Creating an account
+
+The client builds the form from the schema in `account`: one input per field, marked required or optional, with
+the help text and the default.
+
+```json
+POST /v1/accounts
+{ "integration": "gmail",
+  "account": "elizeu",
+  "fields":  { "email": "eu@example.com", "display_name": "Elizeu Carlos" },
+  "secrets": { "app_password": "abcd efgh ijkl mnop" },
+  "enabled_methods": ["send", "list"] }
+```
+
+Inside the server, five things happen in this order. The values are validated against the schema. The
+destinations are rendered with the values just supplied and compared with the pack's allowlist, so a
+hand-edited host is caught before it is used. The secret is sealed with the public half of the vault key. The
+row is written with the plain values, the ciphertext and the enabled methods. And the answer comes back with
+the account's full name.
+
+The sealed value is bound to its address: installation, integration, account and field are mixed into the
+authenticated data. Copying a ciphertext into another account's row does not decrypt.
+
+### A.4 Testing the connection
+
+```http
+POST /v1/accounts/gmail.elizeu/verify
+→ { "ok": true, "latency_ms": 412, "checked": "list" }
+```
+
+This runs the `verify` block from the pack with the credentials that were just stored. It is the difference
+between a form that accepts input and a connection that works.
+
+### A.5 Using it
+
+```http
+GET /v1/discovery
+
+{ "micp": "0.3",
+  "integrations": [
+    { "integration": "gmail",
+      "accounts": [
+        { "account": "elizeu",
+          "methods": [
+            { "name": "gmail.elizeu.send", "description": "Send a message.",
+              "input":  { "to": {"type":"email","required":true},
+                          "subject": {"type":"text","required":true,"max":200},
+                          "body": {"type":"text","required":true} },
+              "output": { "message_id": {"type":"text"} } },
+            { "name": "gmail.elizeu.list", "description": "List recent messages in the inbox.",
+              "input":  { "query": {"type":"text"}, "limit": {"type":"number","default":10} },
+              "output": { "ids": {"type":"list"} } } ] } ] } ] }
+
+POST /v1/call/gmail.elizeu.send
+{ "input": { "to": "joao@example.com", "subject": "Hello", "body": "Hello" } }
+
+→ { "ok": true, "output": { "message_id": "<18f2a3@example.com>" } }
+```
+
+Three accounts under the same pack cost three rows, not three packs:
+
+```
+gmail.elizeu.send     send, list
+gmail.support.send    send, list
+gmail.billing.send    send
+```
+
+The third account can only send. That is not a policy written in the pack: it is `enabled_methods` on that
+account, and the discovery never shows what is not enabled.
+
+### A.6 Living with it
+
+| Operation | What happens |
+|---|---|
+| Rotate the app password | A new password is generated at Google and written to the account. The vault reseals one row. The pack does not change and nothing restarts. |
+| Disable a method | `enabled_methods` loses a name. Discovery stops announcing it, and a call to it is refused with `unauthorized`. |
+| Disable the account | It disappears from discovery. The sealed secret stays. |
+| Delete the account | The row goes, and with it the only copy of the secret. |
+| Remove the pack | Refused while accounts are enabled; otherwise the type and its accounts are removed. |
+| Publish a new version | A second version adds a method. Existing accounts keep working and the new method stays disabled until somebody enables it. |
+
+### A.7 What this case exposes
+
+Gmail is a good test because it is not one API. Sending is SMTP, reading is IMAP, and both use the same
+credential. The format handles that without a special case: each method declares its own transport and its own
+endpoint, and both read `{{secret.app_password}}`.
+
+It also exposes a gap. A Google app password requires two-step verification and is a legacy path. The modern
+one is OAuth, where the account stores a refresh token and every call needs a fresh access token first. The
+format has nowhere to say that yet. It needs a declared exchange step, something like a token request the
+server performs before rendering the method, with the result cached until it expires.
+
 ## How to cite
 
 > Carlos, E. (2026). *MICP: Managed Integration & Credential Protocol* (Version 0.2). Zenodo.
@@ -567,6 +754,7 @@ button.
 | Version | Date | Changes |
 |---|---|---|
 | 0.1 | 26 Nov 2026 | First public draft: nine sections, seven figures, twelve conformance checks. |
+| 0.3 | proposed | A pack carries the account schema instead of accounts. Appendix A follows a Gmail pack end to end. |
 | 0.2 | 26 Nov 2026 | Methods declare `endpoint` and a `request` template. Three levels of configuration (`defaults`, `account`, vault) and five template namespaces. Calls use `integration.account.method`. Optional `output`. Added 4.1 (three end-to-end examples), 4.2 (responses), 6.1 (building), and the browser builder. |
 
 ## License and terms of use
