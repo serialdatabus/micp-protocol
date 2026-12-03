@@ -247,8 +247,8 @@ Authorization: Bearer <access token>       # who is calling, and only that
 Content-Type: application/json
 
 { "input": { "to": "joao@exemplo.pt",
-             "subject": "Relatório",
-             "body": "Segue em anexo." } }
+             "subject": "Report",
+             "body": "Attached." } }
 ```
 
 ![Sequence of a call](images/fig5.png)
@@ -277,8 +277,8 @@ POST /v1/call/email.elizeu.send
 Content-Type: application/json
 
 { "input": { "to": "joao@exemplo.pt",
-             "subject": "Relatório",
-             "body": "Segue em anexo." } }
+             "subject": "Report",
+             "body": "Attached." } }
 ```
 
 What the integration server does with it, with the secret masked:
@@ -295,9 +295,9 @@ AUTH  elizeu@exemplo.pt  ***
 MAIL FROM: elizeu@exemplo.pt
 RCPT TO:   joao@exemplo.pt
 DATA
-  Subject: Relatório
+  Subject: Report
 
-  Segue em anexo.
+  Attached.
 
   Elizeu Carlos
 ```
@@ -307,7 +307,7 @@ second account overrides `smtp_port` and `tls`, and brings its own signature and
 
 ```http
 POST /v1/call/email.suporte.send
-{ "input": { "to": "cliente@exemplo.pt", "subject": "Bilhete #4821", "body": "Em análise." } }
+{ "input": { "to": "cliente@exemplo.pt", "subject": "Bilhete #4821", "body": "Em analysis." } }
 
 CONNECT smtp.gmail.com:587  STARTTLS      <-- override da conta
 AUTH  suporte@exemplo.pt  ***
@@ -319,11 +319,11 @@ extras, a token from the vault, and three fields from the caller.
 
 ```http
 POST /v1/call/telegram.canal_curso.send
-{ "input": { "text": "Episódio 12 no ar", "silent": false } }
+{ "input": { "text": "Episode 12 no ar", "silent": false } }
 
 -> POST https://api.telegram.org/bot***/sendMessage
   { "chat_id": "-100123456",                 <- {{account.chat_id}}
-    "text": "Episódio 12 no ar",             <- {{input.text}}
+    "text": "Episode 12 no ar",             <- {{input.text}}
     "parse_mode": "Markdown",                <- {{account.custom.formato}}
     "disable_notification": false }          <- {{input.silent}}
 ```
@@ -363,12 +363,12 @@ status is 200.
 When `expected` fails, the answer is a typed error:
 
 ```json
-{ "ok": false, "error": "resposta_inesperada",
-  "campo": "ok", "esperado": true, "recebido": false,
-  "efeito_possivel": true, "tentavel": false }
+{ "ok": false, "error": "unexpected_response",
+  "field": "ok", "expected": true, "received": false,
+  "effect_possible": true, "retryable": false }
 ```
 
-`efeito_possivel` matters: the provider answered 200, so the action may have happened. It is not an error to
+`effect_possible` matters: the provider answered 200, so the action may have happened. It is not an error to
 retry blindly; it is one to check first.
 
 One exception is worth spelling out. A few services return a *new* credential in the response, a refresh
@@ -440,7 +440,7 @@ never leave the server. The list contains only what is installed and enabled. A 
 the server; how a deployment organises tenants, roles and interface is left to the implementation.
 
 The same data can be rendered as a compact block for a prompt, with `?target=text`. Any other value is
-refused with `alvo_invalido`, so a typo surfaces on the first attempt instead of in a client three weeks
+refused with `invalid_target`, so a typo surfaces on the first attempt instead of in a client three weeks
 later.
 
 ## 6. Implementation
