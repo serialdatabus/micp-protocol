@@ -106,6 +106,7 @@ seeing anybody else's data.</p>
   "micp": "0.3",
   "integration": "&lt;name&gt;",
   "description": "&lt;one line, shown in discovery&gt;",
+  "icon": "&lt;https url, optional&gt;",
 
   "account": {
     "guide":   [ <span class="c">… optional, what to do before filling the form …</span> ],
@@ -139,6 +140,7 @@ seeing anybody else's data.</p>
 <tr><td><code>micp</code></td><td class="req">required</td><td>Format version. A server refuses a pack it does not understand instead of guessing.</td></tr>
 <tr><td><code>integration</code></td><td class="req">required</td><td>The type name: <code>gmail</code>, <code>stripe</code>, <code>telegram</code>. Lowercase, digits, <code>_</code> and <code>-</code>. First part of every callable name.</td></tr>
 <tr><td><code>description</code></td><td class="req">required</td><td>One sentence, shown in discovery next to the integration.</td></tr>
+<tr><td><code>icon</code></td><td class="req">optional</td><td>Square image for the pack list. Without it, the client draws a monogram from the name.</td></tr>
 <tr><td><code>account</code></td><td class="req">required</td><td>The schema of a connection: what to fill, what to keep secret, which methods start enabled.</td></tr>
 <tr><td><code>methods</code></td><td class="req">required</td><td>The operations of the type. At least one.</td></tr>
 <tr><td><code>destinations</code></td><td class="req">required</td><td>Allowlist of hosts. Rendered with the account values before every call, so a hand-edited host is caught.</td></tr>
@@ -186,6 +188,67 @@ has to be <em>executed</em> belongs to <code>verify</code> or to a declared exch
 
 <p class="note">The guide never appears in discovery. An agent does not need to know how an app password is
 created; the person installing does.</p>
+
+<h3>4.3 Images</h3>
+
+<p>An install screen with words alone asks a person to imagine a page they have never seen. Two images fix that,
+and only two: one for the integration, one per step that needs showing.</p>
+
+<table>
+<thead><tr><th style="width:22%">Key</th><th style="width:14%"></th><th>What it is</th></tr></thead>
+<tbody>
+<tr><td><code>icon</code></td><td class="req">optional</td><td>One square image for the integration, shown in the pack list. Without it, the client draws a monogram from the name.</td></tr>
+<tr><td><code>guide[].image</code></td><td class="req">optional</td><td>A screenshot for one step: the screen where the person has to click.</td></tr>
+<tr><td><code>guide[].alt</code></td><td class="req">required with image</td><td>What the image shows, in one sentence. It is the fallback and what a screen reader reads.</td></tr>
+</tbody>
+</table>
+
+<pre><code>"integration": "gmail",
+"icon": "https://cdn.example.com/micp/gmail.svg",
+
+"account": {
+  "guide": [
+    { "text": "Open App passwords.",
+      "url": "https://myaccount.google.com/apppasswords",
+      "image": "https://cdn.example.com/micp/gmail-apppasswords.png",
+      "alt": "The App passwords screen, with the create button highlighted." }
+  ]
+}</code></pre>
+
+<h4>Three rules, and the first one is not about pixels</h4>
+
+<p><strong>The server serves the images, not the client.</strong> If a client loaded the URL directly, the pack
+author would learn who installed the pack, when, and from which address. That is a tracker inside an artifact
+that is supposed to be inert. The server downloads the image on install, stores it, and serves it from its own
+origin. Privacy, offline installs and one cache come for free.</p>
+
+<p><strong>Size and type are verified on install</strong>, not trusted:</p>
+
+<table>
+<thead><tr><th style="width:22%">Asset</th><th style="width:30%">Allowed</th><th>Limit</th></tr></thead>
+<tbody>
+<tr><td><code>icon</code></td><td>SVG, PNG</td><td>Square, 64 KB</td></tr>
+<tr><td><code>guide[].image</code></td><td>PNG, JPEG</td><td>1200 px wide, 300 KB</td></tr>
+<tr><td>anything else</td><td>—</td><td>Refused with <code>asset_invalido</code></td></tr>
+</tbody>
+</table>
+
+<p><strong>The images are part of what was reviewed.</strong> A pack carries a <code>sha256</code> so a curator
+can approve a file and a server can prove it got that file. If the images lived outside that hash, an author
+could swap a screenshot after approval and nobody would notice. So the hash covers the assets too: the server
+downloads them on install, hashes them, and refuses the pack when they do not match.</p>
+
+<h4>What a pack may not do with an image</h4>
+
+<ul>
+<li>No HTML, CSS, classes or inline styles. A guide is text, a link, an image and an alt.</li>
+<li>No video, no iframe, no embed, no animated GIF. A blinking screen is not documentation.</li>
+<li>No image served from the author's domain at render time. Only the server origin.</li>
+<li>No image without <code>alt</code>. It is refused like a field without a type.</li>
+</ul>
+
+<p class="note">How an image is displayed is the client's decision: 300 pixels in a drawer, 600 in a full page, or
+not at all. The pack declares what exists; the client decides how it looks.</p>
 
 <h2><span class="n">5</span>A method</h2>
 
