@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>The discovery response · MICP</title>
+<title>The discovery endpoints · MICP</title>
 <style>
   @font-face { font-family: "PH"; src: url("file:///var/www/micpprotocol/fonts/patrickhand.woff2") format("woff2"); }
   @page { size: A4; margin: 17mm 18mm 15mm 18mm;
@@ -12,7 +12,6 @@
   * { box-sizing: border-box; margin:0; padding:0; }
   body { font-family: Georgia, "Times New Roman", serif; color:#23221e; background:#fbfaf6;
          font-size:10.2pt; line-height:1.52; }
-  .sheet { padding: 0; }
   h1 { font-family:"PH", Georgia, serif; font-size:30pt; font-weight:400; line-height:1.1; margin-bottom:2mm; }
   .sub { font-size:10.5pt; font-style:italic; color:#5d5a51; margin-bottom:1mm; }
   .meta { font-size:8.4pt; color:#8a8578; letter-spacing:.04em; text-transform:uppercase; margin-bottom:6mm; }
@@ -38,82 +37,110 @@
 <body>
 <div class="sheet">
 
-<h1>The discovery response</h1>
-<div class="sub">What a client asks, what a server answers, and what is deliberately not in the answer.</div>
+<h1>The discovery endpoints</h1>
+<div class="sub">Two levels: the integrations that exist, then the methods inside one of them.</div>
 <div class="meta">MICP v0.3 · proposed · companion to the pack format</div>
 
-<p>Discovery is one request that answers one question: <em>what can I call right now?</em> It is the only
-response in the protocol that is not an envelope, because it is not a call. It is the catalogue.</p>
-
 <div class="callout">
-<strong>In one line.</strong> A flat list of methods. Each method carries its name, a description, the schema of
-what it accepts, and the schema of what it returns. Nothing else: no integrations, no accounts, no counts, no
-timestamps, no transport, no endpoint.
+<strong>In one line.</strong> <code>GET /v1/discovery/integrations</code> returns the integrations, each with its
+accounts. <code>GET /v1/discovery/integrations/{name}</code> returns the methods of that one integration, with
+their full schemas. A client draws one box per integration, and asks for the methods of the box somebody opened.
 </div>
 
-<h2>1. The request</h2>
+<p>One flat list of every method was the earlier shape, and it is wrong for a screen. A person looks for Gmail,
+not for <code>gmail.elizeu.list</code>. Two levels fix that, and they also fix the context problem: an agent that
+needs Gmail loads Gmail, not forty methods from nine integrations.</p>
 
-<pre><code>GET /v1/discovery
-Authorization: Bearer &lt;credential&gt;   <span class="c">of whoever is asking</span>
-Accept: application/json
+<h2>1. The catalogue</h2>
 
-GET /v1/discovery?target=text
-Accept: text/plain</code></pre>
-
-<p>Two optional things, and both are about form, never about content:</p>
-
-<table>
-<thead><tr><th style="width:22%">Part</th><th style="width:16%">Required</th><th>Meaning</th></tr></thead>
-<tbody>
-<tr><td><code>Authorization</code></td><td class="req">required</td><td>The credential. It decides what the answer contains, and there is no parameter that can widen it.</td></tr>
-<tr><td><code>target</code></td><td class="req">optional</td><td><code>json</code> (default) or <code>text</code>. Same content, rendered for a prompt.</td></tr>
-</tbody>
-</table>
-
-<p>There is no <code>integration</code> parameter, no <code>account</code> parameter and no <code>workspace</code>
-parameter. A caller cannot ask to see more than its credential allows, because there is nothing to ask with.</p>
-
-<h2>2. The response</h2>
+<pre><code>GET /v1/discovery/integrations
+Authorization: Bearer &lt;credential&gt;
+Accept: application/json</code></pre>
 
 <pre><code>{
   "micp": "0.3",
-  "methods": [
+  "integrations": [
     {
-      "name": "gmail.elizeu.send",
-      "description": "Send a message from this account.",
-      "input": {
-        "to":      { "type": "email",  "required": true },
-        "subject": { "type": "text",   "required": true, "max": 200 },
-        "body":    { "type": "text",   "required": true }
-      },
-      "output": {
-        "sent":       { "type": "boolean", "expected": true },
-        "message_id": { "type": "text" }
-      }
+      "integration": "gmail",
+      "description": "Send and read mail through a Google account.",
+      "icon": "/v1/packs/gmail/icon",
+      "accounts": [
+        { "account": "elizeu",  "methods": 2 },
+        { "account": "support", "methods": 3 }
+      ]
     },
     {
-      "name": "gmail.elizeu.list",
-      "description": "List the most recent messages in the inbox.",
-      "input": {
-        "limit": { "type": "number", "default": 10, "max": 100 }
-      },
-      "output": {
-        "ids":   { "type": "list" },
-        "count": { "type": "number", "default": 0 }
-      }
+      "integration": "github",
+      "description": "Open and list issues in a repository.",
+      "icon": "/v1/packs/github/icon",
+      "accounts": [
+        { "account": "serialdatabus", "methods": 2 }
+      ]
     }
   ]
 }</code></pre>
 
-<p>Two keys at the top. That is the whole response.</p>
-
 <table>
-<thead><tr><th style="width:20%">Key</th><th style="width:14%"></th><th>Meaning</th></tr></thead>
+<thead><tr><th style="width:24%">Key</th><th style="width:14%"></th><th>Meaning</th></tr></thead>
 <tbody>
-<tr><td><code>micp</code></td><td class="req">required</td><td>The version of the protocol the server speaks. A client refuses a version it does not understand.</td></tr>
-<tr><td><code>methods</code></td><td class="req">required</td><td>The methods this credential can call, each one complete. Empty array if there is nothing to call.</td></tr>
+<tr><td><code>micp</code></td><td class="req">required</td><td>The protocol version the server speaks.</td></tr>
+<tr><td><code>integrations</code></td><td class="req">required</td><td>One entry per integration that has at least one account this credential can reach. Empty array if none.</td></tr>
+<tr><td><code>integration</code></td><td class="req">required</td><td>The short name used in the path and in every method name.</td></tr>
+<tr><td><code>description</code></td><td class="req">required</td><td>The pack's one line, written for a person reading a list.</td></tr>
+<tr><td><code>icon</code></td><td class="req">optional</td><td>Served by the server, never by the pack author's host. Absent when the pack declares none.</td></tr>
+<tr><td><code>accounts</code></td><td class="req">required</td><td>The accounts of this integration the credential can call, each with how many methods are enabled on it.</td></tr>
 </tbody>
 </table>
+
+<p>The count is a number, not a list, because this level answers "is there anything here worth opening". The
+methods themselves stay at the second level.</p>
+
+<h2>2. One integration</h2>
+
+<pre><code>GET /v1/discovery/integrations/gmail
+Authorization: Bearer &lt;credential&gt;
+Accept: application/json</code></pre>
+
+<pre><code>{
+  "micp": "0.3",
+  "integration": "gmail",
+  "description": "Send and read mail through a Google account.",
+  "accounts": [
+    {
+      "account": "elizeu",
+      "methods": [
+        {
+          "name": "gmail.elizeu.send",
+          "description": "Send a message from this account.",
+          "input": {
+            "to":      { "type": "email",  "required": true },
+            "subject": { "type": "text",   "required": true, "max": 200 },
+            "body":    { "type": "text",   "required": true }
+          },
+          "output": {
+            "sent":       { "type": "boolean", "expected": true },
+            "message_id": { "type": "text" }
+          }
+        },
+        {
+          "name": "gmail.elizeu.list",
+          "description": "List the most recent messages in the inbox.",
+          "input":  { "limit": { "type": "number", "default": 10, "max": 100 } },
+          "output": { "ids":   { "type": "list" },
+                      "count": { "type": "number", "default": 0 } }
+        }
+      ]
+    },
+    {
+      "account": "support",
+      "methods": [ … ]
+    }
+  ]
+}</code></pre>
+
+<p>The account stays here because the name of a method contains it, and because a client needs to show which
+account a method belongs to when there are two. The methods are grouped per account, and never merged: the same
+method of two accounts is two calls with two different credentials behind them.</p>
 
 <h2>3. A method, in the catalogue</h2>
 
@@ -121,20 +148,16 @@ parameter. A caller cannot ask to see more than its credential allows, because t
 <thead><tr><th style="width:20%">Key</th><th style="width:14%"></th><th>Meaning</th></tr></thead>
 <tbody>
 <tr><td><code>name</code></td><td class="req">required</td><td><code>integration.account.method</code>. Three parts, always. This is the string a call uses, unchanged.</td></tr>
-<tr><td><code>description</code></td><td class="req">required</td><td>One sentence, written for a model to read. It says what the method does, not how.</td></tr>
+<tr><td><code>description</code></td><td class="req">required</td><td>One sentence, written for a model to read.</td></tr>
 <tr><td><code>input</code></td><td class="req">required</td><td>The schema of what the caller may send. May be empty.</td></tr>
-<tr><td><code>output</code></td><td class="req">optional</td><td>The schema of what comes back. Absent when the method returns nothing worth naming.</td></tr>
+<tr><td><code>output</code></td><td class="req">optional</td><td>The schema of what comes back. Absent when nothing worth naming returns.</td></tr>
 </tbody>
 </table>
-
-<p>The name carries the account, and that is why there is no accounts list. Two accounts of the same
-integration produce two different names, and a caller chooses between them the only way it ever should: by
-writing one of them.</p>
 
 <h2>4. What an input field shows</h2>
 
 <table>
-<thead><tr><th style="width:20%">Mark</th><th style="width:16%">Example</th><th>Meaning</th></tr></thead>
+<thead><tr><th style="width:20%">Mark</th><th style="width:18%">Example</th><th>Meaning</th></tr></thead>
 <tbody>
 <tr><td><code>type</code></td><td><code>"email"</code></td><td>One of <code>text</code>, <code>number</code>, <code>boolean</code>, <code>email</code>, <code>url</code>, <code>date</code>, <code>list</code>, <code>object</code>.</td></tr>
 <tr><td><code>required</code></td><td><code>true</code></td><td>The call fails without it. Absent means optional.</td></tr>
@@ -144,14 +167,14 @@ writing one of them.</p>
 </tbody>
 </table>
 
-<p>Nothing else appears. The internal name the provider expects, the header it travels in, the query parameter
-it becomes, the position in the body: all of that lives in the pack's <code>request</code> template and never
-leaves the server.</p>
+<p>Nothing else appears. The name the provider expects, the header it travels in, the query parameter it becomes,
+the position in the body: all of that lives in the pack's <code>request</code> template and never leaves the
+server.</p>
 
 <h2>5. What an output field shows</h2>
 
 <table>
-<thead><tr><th style="width:20%">Mark</th><th style="width:16%">Example</th><th>Meaning</th></tr></thead>
+<thead><tr><th style="width:20%">Mark</th><th style="width:18%">Example</th><th>Meaning</th></tr></thead>
 <tbody>
 <tr><td><code>type</code></td><td><code>"boolean"</code></td><td>Same list as inputs.</td></tr>
 <tr><td><code>required</code></td><td><code>true</code></td><td>The call fails if it does not come back.</td></tr>
@@ -164,38 +187,41 @@ leaves the server.</p>
 itself in the provider's answer (<code>body.number</code>, <code>smtp.message_id</code>). In discovery, only the
 name and the marks are published. Where it was found is nobody's business outside the server.</p>
 
-<h2>6. What is not in the answer, and why</h2>
+<h2>6. What is not in either answer</h2>
 
 <table>
-<thead><tr><th style="width:26%">Absent</th><th>Reason</th></tr></thead>
+<thead><tr><th style="width:30%">Absent</th><th>Reason</th></tr></thead>
 <tbody>
-<tr><td><code>integrations[]</code>, <code>accounts[]</code></td><td>The account is already in every name. Nesting it adds two levels of JSON and no information.</td></tr>
-<tr><td><code>count</code>, <code>counts</code></td><td>The length of the array is the count. A field that repeats it can disagree with it.</td></tr>
-<tr><td><code>generated_at</code></td><td>Nothing acts on it, and it changes on every request, which is the definition of noise in a prompt.</td></tr>
-<tr><td><code>transport</code>, <code>endpoint</code></td><td>How the call travels is the server's problem. A caller that knows the provider's host is a caller that can be tempted to use it.</td></tr>
-<tr><td><code>requires_secrets</code>, <code>paging</code></td><td>Credentials are resolved before the call. Paging, when a provider has it, is one more input field.</td></tr>
-<tr><td><code>workspace</code>, <code>tenant</code></td><td>Not protocol vocabulary. The credential delimits; nothing else needs naming.</td></tr>
+<tr><td><code>count</code>, <code>totals</code></td><td>The length of the array is the count. A field that repeats it can disagree with it.</td></tr>
+<tr><td><code>generated_at</code></td><td>Nothing acts on it, and it changes on every request: noise in a prompt.</td></tr>
+<tr><td><code>transport</code>, <code>endpoint</code></td><td>How the call travels is the server's problem. A caller that knows the provider's host can be tempted to use it.</td></tr>
+<tr><td><code>enabled</code>, <code>enabled_methods</code></td><td>A disabled account does not appear, and a disabled method is not listed. Saying "here but off" invites a client to treat it as available.</td></tr>
+<tr><td><code>workspace</code>, <code>tenant</code></td><td>Not protocol vocabulary. The credential delimits, and nothing else needs naming.</td></tr>
 </tbody>
 </table>
 
 <h2>7. Who decides what appears</h2>
 
-<p>The credential. Not a parameter, not a header, not a filter object.</p>
-
 <pre><code>credential ──► server resolves ──► the accounts this credential can reach
-                                ──► the methods enabled on those accounts
-                                ──► the answer</code></pre>
+                                ──► the integrations that still have one
+                                ──► the methods enabled on those accounts</code></pre>
 
 <p>A deployment may bind a credential to one account, to several, or to all of them. What it must never do is
-return an account the credential cannot call. Hiding a method from the list and accepting the call anyway is
-not a filter: it is a lie with a delay.</p>
+return an account the credential cannot call. Hiding a method from the list and accepting the call anyway is not
+a filter: it is a lie with a delay.</p>
 
 <h2>8. The text projection</h2>
 
-<p>The same content, rendered to be pasted into a prompt. Nothing is lost and nothing is added: it is the same
-list, in fewer tokens.</p>
+<p>Both endpoints accept <code>?target=text</code>. The same content, rendered to be pasted into a prompt.</p>
 
-<pre><code>gmail.elizeu.send
+<pre><code>GET /v1/discovery/integrations?target=text
+
+gmail   Send and read mail through a Google account.   [elizeu:2 support:3]
+github  Open and list issues in a repository.          [serialdatabus:2]</code></pre>
+
+<pre><code>GET /v1/discovery/integrations/gmail?target=text
+
+gmail.elizeu.send
   Send a message from this account.
   in:  to:email* subject:text*&lt;=200 body:text*
   out: sent:boolean=true message_id:text
@@ -218,30 +244,36 @@ gmail.elizeu.list
 <h2>9. Errors</h2>
 
 <pre><code>401  { "ok": false, "error": "unauthorized" }
+
+404  { "ok": false, "error": "unknown_integration",
+       "requested": "gmail",
+       "available": ["github", "notion"] }
+
 400  { "ok": false, "error": "invalid_target",
        "requested": "yaml", "supported": ["json", "text"] }</code></pre>
 
-<p>Discovery has two ways to fail and no others. An empty catalogue is not an error: it is
-<code>{"micp":"0.3","methods":[]}</code>, which is the honest answer when nothing is installed or nothing is
-enabled.</p>
+<p>An empty catalogue is not an error. <code>{"micp":"0.3","integrations":[]}</code> is the honest answer when
+nothing is installed, or when the credential reaches nothing. An integration that exists but has no account for
+this credential behaves the same as one that does not exist: <code>unknown_integration</code>. Otherwise the error
+would say what the credential is not allowed to see.</p>
 
-<h2>10. How an agent uses it</h2>
+<h2>10. How a client uses it</h2>
 
-<pre><code>1. the person asks for something
-2. the harness calls GET /v1/discovery once, with the credential
-3. the answer goes into the conversation as a tool result
-4. the model writes  {"tool": "gmail.elizeu.send", "input": { … }}
-5. the harness posts that to POST /v1/call/gmail.elizeu.send
-6. the envelope comes back and goes into the conversation as the result</code></pre>
+<pre><code>1. the person opens the integrations screen
+2. GET /v1/discovery/integrations            → one box per integration, with its accounts
+3. someone opens a box
+4. GET /v1/discovery/integrations/gmail      → the methods of that integration
+5. a method is chosen, a form is drawn from its input schema
+6. POST /v1/call/gmail.elizeu.send           → the envelope comes back</code></pre>
 
-<p>Two fixed tools on the client side (<code>micp_discovery</code> and <code>micp_call</code>), one catalogue,
-one call shape. Adding an integration to the server adds methods to step 3 and nothing to the client.</p>
+<p>An agent does the same, with no screen: it asks for the list once, then asks for the one integration the task
+is about, then calls. The second request is smaller than the first, which is the whole point of having two.</p>
 
 <h2>11. Size</h2>
 
-<p>A catalogue of twenty methods, with full schemas, is roughly six thousand tokens. That is the price of not
-having a search layer, and it is paid once per conversation rather than once per call. Past a few hundred
-methods the honest move is a second server, not a search API: a server is a boundary somebody owns.</p>
+<p>Level one for forty integrations is about eight hundred tokens: names, one line each, and account labels.
+Level two is only the integration in hand, typically five to fifteen methods with full schemas. An agent that
+needs Gmail never loads Stripe, and that is a saving that a flat list cannot offer.</p>
 
 <footer>MICP · Managed Integration &amp; Credential Protocol · v0.3 draft · micpprotocol.com</footer>
 
