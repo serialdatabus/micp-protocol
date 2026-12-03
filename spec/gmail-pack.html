@@ -170,7 +170,6 @@ what you want when a pipeline is compromised: revoke it and the mailbox password
 <tr><td><code>output.sent</code> with <code>expected: true</code></td><td>SMTP either accepts the message or throws. If the server answers without a confirmation, the call fails instead of reporting success.</td></tr>
 <tr><td><code>output.count</code> with <code>default: 0</code></td><td>An empty inbox returns no list. Without the default, the field would be missing and the caller would have to guess.</td></tr>
 <tr><td><code>destinations</code></td><td>Two hosts, rendered with the account values before every call. A pack edited to point at another SMTP server is refused at install.</td></tr>
-<tr><td><code>verify</code></td><td>Reads one message right after the credentials are entered. It is the cheapest way to prove the app password works.</td></tr>
 </tbody>
 </table>
 
@@ -205,7 +204,7 @@ kind because the body is already JSON: its paths start with <code>body.</code>.<
 │                 verification.                        │
 │ Methods        [✓] send   [✓] list   [ ] read        │
 │                                                      │
-│ [ Test connection ]          [ Create account ]      │
+│ [ Create account ]                                   │
 └──────────────────────────────────────────────────────┘</pre>
 
 <p>The alias is the only name the person invents. It becomes the middle part of every callable name:
@@ -240,7 +239,7 @@ an unbounded amount of text in front of a model.</p>
 <table>
 <thead><tr><th style="width:34%">Symptom</th><th>Cause and where it is caught</th></tr></thead>
 <tbody>
-<tr><td>Test connection fails with an authentication error</td><td>Wrong or revoked app password. Caught at <code>verify</code>, before any pipeline depends on it.</td></tr>
+<tr><td>The first call fails with an authentication error</td><td>Wrong or revoked app password. The server answers <code>unauthorized</code> and names the provider.</td></tr>
 <tr><td>The form refuses the password</td><td>It does not match the 16-letter <code>pattern</code>. Usually the account password was pasted.</td></tr>
 <tr><td>Reading fails, sending works</td><td>IMAP is off in Gmail settings. The error comes from the provider, with its own status.</td></tr>
 <tr><td>Every call fails with a destination error</td><td>The account has a field pointing at a host outside the allowlist. The pack was edited, or the allowlist is incomplete.</td></tr>

@@ -678,17 +678,7 @@ the account's full name.
 The sealed value is bound to its address: installation, integration, account and field are mixed into the
 authenticated data. Copying a ciphertext into another account's row does not decrypt.
 
-### A.4 The first call is the test
-
-There is no test method and no test block. A pack declares only what people use. The first real call answers the
-question: the server returns `unauthorized` when the credential is wrong, and names the provider when the
-provider refuses.
-
-A client may offer a *Test connection* button, and that is a client decision: it calls any enabled read method
-(an `imap` one, or an `http` one with `GET`) and shows the answer. A pack that only sends has nothing to test
-without writing.
-
-### A.5 Using it
+### A.4 Using it
 
 ```http
 GET /v1/discovery
@@ -725,7 +715,7 @@ gmail.billing.send    send
 The third account can only send. That is not a policy written in the pack: it is `enabled_methods` on that
 account, and the discovery never shows what is not enabled.
 
-### A.6 Living with it
+### A.5 Living with it
 
 | Operation | What happens |
 |---|---|
@@ -736,7 +726,7 @@ account, and the discovery never shows what is not enabled.
 | Remove the pack | Refused while accounts are enabled; otherwise the type and its accounts are removed. |
 | Publish a new version | A second version adds a method. Existing accounts keep working and the new method stays disabled until somebody enables it. |
 
-### A.7 What this case exposes
+### A.6 What this case exposes
 
 Gmail is a good test because it is not one API. Sending is SMTP, reading is IMAP, and both use the same
 credential. The format handles that without a special case: each method declares its own transport and its own

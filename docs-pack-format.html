@@ -727,13 +727,9 @@ lives in its own pack.</p>
 <p>One key was in an earlier draft and was removed: <code>verify</code>. It declared which method to run as a
 connection test, and what counted as success. It cost six things: a reference that goes stale, three validation
 rules, a small vocabulary of conditions, and a second definition of success next to the <code>expected</code>
-mark that <code>output</code> already carries. The first real call answers the same question, and the server
-already names the failure.</p>
+mark that <code>output</code> already carries. A call is a call: a wrong credential fails it, and the server names the failure.</p>
 
-<p>Testing a connection is therefore a client action, not a pack declaration: the client calls any enabled
-read-only method (an <code>imap</code> one, or an <code>http</code> one with <code>GET</code>) and shows the
-answer. A pack that only sends has nothing to test without writing, and the honest button is a disabled one with
-the reason on it.</p>
+<p>A pack declares the calls people make, and nothing else.</p>
 
 <p>Two things remain open and are not solved by this document: an <strong>exchange</strong> block for OAuth
 refresh tokens, and a rotation policy for the vault key. Both are specified separately, and neither changes the
