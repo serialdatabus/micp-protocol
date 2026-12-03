@@ -108,8 +108,17 @@ seeing anybody else's data.</p>
   "description": "&lt;one line, shown in discovery&gt;",
   "icon": "&lt;https url, optional&gt;",
 
+  "guide":   [ <span class="c">… optional, what the person does before and while filling …</span> ],
+
+  "guide": [
+    { "text": "Enable 2-step verification first.",
+      "url": "https://myaccount.google.com/security" },
+    { "text": "Create an app password for Mail.",
+      "url": "https://myaccount.google.com/apppasswords" },
+    { "text": "Paste the 16 letters here.", "field": "app_password" }
+  ],
+
   "account": {
-    "guide":   [ <span class="c">… optional, what to do before filling the form …</span> ],
     "fields":  { <span class="c">&lt;field&gt;:   {type, required?, default?, help?, values?, pattern?}</span> },
     "secrets": { <span class="c">&lt;name&gt;:    {required?, help?, pattern?}</span> },
     "default_methods": ["&lt;method&gt;", …]
@@ -141,14 +150,15 @@ seeing anybody else's data.</p>
 <tr><td><code>integration</code></td><td class="req">required</td><td>The type name: <code>gmail</code>, <code>stripe</code>, <code>telegram</code>. Lowercase, digits, <code>_</code> and <code>-</code>. First part of every callable name.</td></tr>
 <tr><td><code>description</code></td><td class="req">required</td><td>One sentence, shown in discovery next to the integration.</td></tr>
 <tr><td><code>icon</code></td><td class="req">optional</td><td>Square image for the pack list. Without it, the client draws a monogram from the name.</td></tr>
-<tr><td><code>account</code></td><td class="req">required</td><td>The schema of a connection: what to fill, what to keep secret, which methods start enabled.</td></tr>
+<tr><td><code>account</code></td><td class="req">required</td><td>The schema of a connection: what to fill, what to keep secret, which methods start enabled. Machine input.</td></tr>
+<tr><td><code>guide</code></td><td class="req">optional</td><td>What a person must do before and while filling the form. Human help, never sent to an agent.</td></tr>
 <tr><td><code>methods</code></td><td class="req">required</td><td>The operations of the type. At least one.</td></tr>
 <tr><td><code>destinations</code></td><td class="req">required</td><td>Allowlist of hosts. Rendered with the account values before every call, so a hand-edited host is caught.</td></tr>
 <tr><td><code>verify</code></td><td class="req">optional</td><td>How to test a connection right after the credentials are entered.</td></tr>
 </tbody>
 </table>
 
-<h2><span class="n">4</span>The account schema</h2>
+<h2><span class="n">4</span>The account and its guide</h2>
 
 <p>This replaced the account list. Each key under <code>fields</code> becomes one input in the form that the
 person installing the pack sees; each key under <code>secrets</code> becomes a masked input whose value goes
@@ -171,23 +181,53 @@ straight to the vault.</p>
 
 <h3>4.2 guide</h3>
 
-<p>The form covers <em>what</em> to fill. The guide covers <em>what to do before</em> opening the form: the trip
-to a provider's page, the setting to switch on, the key to create. It is a list of plain sentences, each with
-an optional link and an optional field it belongs to.</p>
+<p>The form covers <em>what</em> to fill. The guide covers <em>what a person has to do</em> before and while
+filling it: the trip to a provider's page, the setting to switch on, the key to create, and where to paste it.</p>
+
+<p>It sits at the top level of the pack, not inside <code>account</code>, and that placement is the point. The
+schema and the guide answer to different readers:</p>
+
+<table>
+<thead><tr><th style="width:20%"></th><th style="width:38%">account</th><th>guide</th></tr></thead>
+<tbody>
+<tr><td>Reader</td><td>the server</td><td>a person</td></tr>
+<tr><td>Nature</td><td>schema: types, limits, rules</td><td>prose: sentences and links</td></tr>
+<tr><td>Validated</td><td>every value, before storage</td><td>only its shape: a string, an optional url, an optional field name</td></tr>
+<tr><td>Stored</td><td>yes, one row per account</td><td>no. It is pack text, identical for every account of this type</td></tr>
+<tr><td>Reaches the agent</td><td>never</td><td>never. It is not in discovery</td></tr>
+<tr><td>Changes per account</td><td>yes</td><td>no</td></tr>
+</tbody>
+</table>
+
+<p>Keeping them apart is not tidiness. A guide nested under <code>account</code> reads like account data, and
+somebody will eventually store it per account, or expect it to change between accounts. It does not.</p>
 
 <pre><code>"guide": [
   { "text": "Enable 2-step verification first.",
     "url": "https://myaccount.google.com/security" },
   { "text": "Create an app password for Mail.",
-    "url": "https://myaccount.google.com/apppasswords" },
+    "url": "https://myaccount.google.com/apppasswords",
+    "image": "https://cdn.example.com/micp/gmail-apppasswords.png",
+    "alt": "The App passwords screen, with the create button highlighted." },
   { "text": "Paste the 16 letters here.", "field": "app_password" }
 ]</code></pre>
 
-<p>A guide has no logic: no conditions, no waits, no automation. Three properties, nothing else. Anything that
-has to be <em>executed</em> belongs to <code>verify</code> or to a declared exchange, not to a step machine.</p>
+<table>
+<thead><tr><th style="width:18%">Key</th><th style="width:16%"></th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>text</code></td><td class="req">required</td><td>One sentence in the imperative: what to do.</td></tr>
+<tr><td><code>url</code></td><td class="req">optional</td><td>Where to do it. Opens in a new tab, on the provider's site.</td></tr>
+<tr><td><code>field</code></td><td class="req">optional</td><td>The name of an <code>account.fields</code> or <code>account.secrets</code> key this step produces. The server refuses a guide that names a field which does not exist.</td></tr>
+<tr><td><code>image</code> / <code>alt</code></td><td class="req">optional</td><td>A screenshot for the step, and what it shows. See 4.3.</td></tr>
+</tbody>
+</table>
 
-<p class="note">The guide never appears in discovery. An agent does not need to know how an app password is
-created; the person installing does.</p>
+<p>A guide has no logic: no conditions, no waits, no automation, no order enforced beyond top to bottom. Anything
+that has to be <em>executed</em> belongs to <code>verify</code> or to a declared exchange, never to a step
+machine.</p>
+
+<p class="note">The guide never appears in discovery, and an agent never sees it. An agent does not need to know
+how an app password is created. The person installing does.</p>
 
 <h3>4.3 Images</h3>
 
@@ -206,14 +246,12 @@ and only two: one for the integration, one per step that needs showing.</p>
 <pre><code>"integration": "gmail",
 "icon": "https://cdn.example.com/micp/gmail.svg",
 
-"account": {
-  "guide": [
-    { "text": "Open App passwords.",
-      "url": "https://myaccount.google.com/apppasswords",
-      "image": "https://cdn.example.com/micp/gmail-apppasswords.png",
-      "alt": "The App passwords screen, with the create button highlighted." }
-  ]
-}</code></pre>
+"guide": [
+  { "text": "Open App passwords.",
+    "url": "https://myaccount.google.com/apppasswords",
+    "image": "https://cdn.example.com/micp/gmail-apppasswords.png",
+    "alt": "The App passwords screen, with the create button highlighted." }
+]</code></pre>
 
 <h4>Three rules, and the first one is not about pixels</h4>
 
@@ -448,14 +486,15 @@ No conditions, no loops, no arithmetic. A pack that needs logic needs a new meth
   "integration": "gmail",
   "description": "Send and read mail through a Google account.",
 
+  "guide": [
+    { "text": "Enable 2-step verification first.",
+      "url": "https://myaccount.google.com/security" },
+    { "text": "Create an app password for Mail.",
+      "url": "https://myaccount.google.com/apppasswords" },
+    { "text": "Paste the 16 letters below.", "field": "app_password" }
+  ],
+
   "account": {
-    "guide": [
-      { "text": "Enable 2-step verification first.",
-        "url": "https://myaccount.google.com/security" },
-      { "text": "Create an app password for Mail.",
-        "url": "https://myaccount.google.com/apppasswords" },
-      { "text": "Paste the 16 letters here.", "field": "app_password" }
-    ],
     "fields": {
       "email":        { "type": "email", "required": true,
                         "help": "The Google account address." },
@@ -519,11 +558,13 @@ creates an issue with state <code>open</code>, and a pack can demand exactly tha
   "integration": "github",
   "description": "Open and list issues in a repository.",
 
+  "guide": [
+    { "text": "Create a fine-grained token with Issues: read and write.",
+      "url": "https://github.com/settings/personal-access-tokens/new" },
+    { "text": "Paste the token below.", "field": "token" }
+  ],
+
   "account": {
-    "guide": [
-      { "text": "Create a fine-grained token with Issues: read and write.",
-        "url": "https://github.com/settings/personal-access-tokens/new" }
-    ],
     "fields": {
       "owner": { "type": "text", "required": true, "help": "User or organisation." },
       "repo":  { "type": "text", "required": true, "help": "Repository name, without the owner." }
