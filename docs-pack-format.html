@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The pack format · MICP</title>
+<meta name="description" content="The complete structure of a MICP pack: account schema, methods, request shapes for http, smtp and imap, output marks and guides.">
+<meta property="og:title" content="The pack format · MICP">
+<meta property="og:description" content="The complete structure of a MICP pack, field by field.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://micpprotocol.com/pack-format">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%231a1a18'/><text x='16' y='22' font-family='Georgia' font-size='14' fill='%23fbfaf6' text-anchor='middle'>M</text></svg>">
+<style>
+  @font-face { font-family: "PH"; src: url("/fonts/patrickhand.woff2?v=3") format("woff2"); font-display: swap; }
+  :root {
+    --paper:#fbfaf6; --paper-2:#f4f1e9; --ink:#1a1a18; --ink-2:#3a3a36; --ink-3:#6b6b63;
+    --rule:#d8d4c8; --rule-2:#c8c3b4;
+    --serif: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, "Times New Roman", serif;
+    --mono: "SFMono-Regular", "DejaVu Sans Mono", Menlo, Consolas, monospace;
+    --hand: "PH", Georgia, serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font-family:var(--serif);
+         font-size:17.5px; line-height:1.62; -webkit-font-smoothing:antialiased; }
+  .sheet { max-width:760px; margin:0 auto; padding:0 26px 90px; }
+
+  nav.runs { position:sticky; top:0; z-index:9; background:rgba(251,250,246,.94); backdrop-filter:blur(6px);
+    border-bottom:1px solid var(--rule); font-size:12.5px; letter-spacing:.02em; }
+  nav.runs .in { max-width:760px; margin:0 auto; padding:9px 26px; display:flex; gap:14px; flex-wrap:wrap; align-items:baseline; }
+  nav.runs b { font-weight:400; font-family:var(--hand); font-size:16px; }
+  nav.runs a { color:var(--ink-3); text-decoration:none; border-bottom:1px solid transparent; }
+  nav.runs a:hover, nav.runs a.on { color:var(--ink); border-bottom-color:var(--ink); }
+
+  header.paper { padding:64px 0 6px; }
+  .kicker { font-family:var(--mono); font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-3); }
+  h1 { font-size:clamp(30px,4.6vw,40px); font-weight:400; line-height:1.12; margin:8px 0 10px; letter-spacing:-.4px; }
+  .sub { font-style:italic; color:var(--ink-2); font-size:19px; margin:0 0 18px; max-width:58ch; }
+
+  h2 { font-size:23px; font-weight:400; margin:38px 0 12px; padding-bottom:8px; border-bottom:1px solid var(--rule); }
+  h2 .n { font-family:var(--hand); color:var(--ink-3); margin-right:10px; }
+  h3 { font-size:17px; margin:26px 0 8px; }
+  p { margin:0 0 14px; text-align:justify; }
+  ul, ol { margin:0 0 16px; padding-left:22px; } li { margin-bottom:7px; }
+
+  code { font-family:var(--mono); font-size:13.5px; background:var(--paper-2); padding:1px 5px; border-radius:3px; }
+  pre { font-family:var(--mono); font-size:12.6px; line-height:1.55; background:var(--paper-2);
+        border:1px solid var(--rule); border-radius:4px; padding:15px 17px; margin:16px 0 20px;
+        overflow-x:auto; }
+  pre code { background:none; padding:0; font-size:inherit; }
+  pre .c { color:var(--ink-3); }
+  pre .k { color:var(--ink); }
+
+  table { width:100%; border-collapse:collapse; font-size:14.6px; margin:14px 0 22px; }
+  th { text-align:left; font-weight:400; font-size:11px; letter-spacing:.1em; text-transform:uppercase;
+       color:var(--ink-3); border-bottom:1px solid var(--ink); padding:7px 10px; }
+  td { border-bottom:1px solid var(--rule); padding:9px 10px; vertical-align:top; }
+  td code { background:none; padding:0; font-size:13px; }
+  .req { color:var(--ink-3); font-size:12.5px; white-space:nowrap; }
+
+  .note { border-left:2px solid var(--ink); padding:2px 0 2px 16px; margin:20px 0; color:var(--ink-2); font-size:16.5px; }
+  .tag { display:inline-block; margin-left:10px; padding:2px 9px; border:1px solid var(--rule-2); border-radius:99px;
+         font-family:var(--mono); font-size:10.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-3); vertical-align:middle; }
+
+  footer { margin-top:60px; padding-top:18px; border-top:1px solid var(--rule); font-size:12.5px; color:var(--ink-3); }
+  @media (max-width:620px) {
+    body { font-size:16.5px; }
+    header.paper { padding-top:40px; }
+    pre { font-size:11.6px; }
+    table { font-size:13.6px; }
+  }
+</style>
+</head>
+<body>
+
+<nav class="runs"><div class="in">
+  <b>MICP</b>
+  <a href="/">Paper</a>
+  <a href="/builder.html">Build</a>
+  <a href="/agent.html">Agent</a>
+  <a href="/pack-format" class="on">Pack format</a>
+  <a href="https://github.com/serialdatabus/micp-protocol">GitHub</a>
+</div></nav>
+
+<div class="sheet">
+
+<header class="paper">
+  <div class="kicker">Reference · draft for 0.3</div>
+  <h1>The pack format</h1>
+  <p class="sub">One file describes one kind of service: what an account needs, which methods exist, what each
+  one sends and what it returns. No accounts, no credentials, no code.</p>
+</header>
+
+<h2><span class="n">1</span>What a pack is</h2>
+
+<p>A pack is a type, not an instance. It says <em>this is Gmail</em>: it needs an address and an app password,
+it can send, list and read. It says nothing about whose mailbox. The accounts are created later, one row per
+connection, by whoever installs it.</p>
+
+<p>That is why the same file can be published, reviewed and installed by a thousand people without any of them
+seeing anybody else's data.</p>
+
+<h2><span class="n">2</span>The skeleton</h2>
+
+<pre><code>{
+  "micp": "0.3",
+  "integration": "&lt;name&gt;",
+  "description": "&lt;one line, shown in discovery&gt;",
+
+  "account": {
+    "guide":   [ <span class="c">… optional, what to do before filling the form …</span> ],
+    "fields":  { <span class="c">&lt;field&gt;:   {type, required?, default?, help?, values?, pattern?}</span> },
+    "secrets": { <span class="c">&lt;name&gt;:    {required?, help?, pattern?}</span> },
+    "default_methods": ["&lt;method&gt;", …]
+  },
+
+  "methods": {
+    "&lt;method&gt;": {
+      "description": "&lt;one line&gt;",
+      "transport": "http" | "smtp" | "imap",
+      "endpoint":  { <span class="c">… per transport …</span> },
+      "request":   { <span class="c">… per transport …</span> },
+      "fields":    { <span class="c">&lt;input&gt;: {type, required?, default?, max?, values?}</span> },
+      "output":    { <span class="c">&lt;name&gt;:  {path, type, required?, default?, expected?}</span> },  <span class="c">// optional</span>
+      "store":     { <span class="c">&lt;name&gt;:  {path, type}</span> }                                 <span class="c">// optional</span>
+    }
+  },
+
+  "destinations": ["&lt;host&gt;", …],
+  "verify": { "method": "&lt;method&gt;", "input": { … }, "expect": { … } }
+}</code></pre>
+
+<h2><span class="n">3</span>Top level</h2>
+
+<table>
+<thead><tr><th style="width:24%">Key</th><th style="width:11%"></th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>micp</code></td><td class="req">required</td><td>Format version. A server refuses a pack it does not understand instead of guessing.</td></tr>
+<tr><td><code>integration</code></td><td class="req">required</td><td>The type name: <code>gmail</code>, <code>stripe</code>, <code>telegram</code>. Lowercase, digits, <code>_</code> and <code>-</code>. First part of every callable name.</td></tr>
+<tr><td><code>description</code></td><td class="req">required</td><td>One sentence, shown in discovery next to the integration.</td></tr>
+<tr><td><code>account</code></td><td class="req">required</td><td>The schema of a connection: what to fill, what to keep secret, which methods start enabled.</td></tr>
+<tr><td><code>methods</code></td><td class="req">required</td><td>The operations of the type. At least one.</td></tr>
+<tr><td><code>destinations</code></td><td class="req">required</td><td>Allowlist of hosts. Rendered with the account values before every call, so a hand-edited host is caught.</td></tr>
+<tr><td><code>verify</code></td><td class="req">optional</td><td>How to test a connection right after the credentials are entered.</td></tr>
+</tbody>
+</table>
+
+<h2><span class="n">4</span>The account schema</h2>
+
+<p>This replaced the account list. Each key under <code>fields</code> becomes one input in the form that the
+person installing the pack sees; each key under <code>secrets</code> becomes a masked input whose value goes
+straight to the vault.</p>
+
+<h3>4.1 fields and secrets</h3>
+
+<table>
+<thead><tr><th style="width:20%">Key</th><th style="width:22%">Applies to</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>type</code></td><td>fields</td><td><code>text</code>, <code>number</code>, <code>boolean</code>, <code>email</code>, <code>enum</code>. Drives the widget and the validation.</td></tr>
+<tr><td><code>required</code></td><td>fields, secrets, input, output</td><td>Must be present. A missing value is refused before anything leaves the server.</td></tr>
+<tr><td><code>default</code></td><td>fields, input, output</td><td>Used when nothing is supplied. On output it fills a field that did not come back.</td></tr>
+<tr><td><code>help</code></td><td>fields, secrets</td><td>One line under the input. Where a pack explains what to paste.</td></tr>
+<tr><td><code>values</code></td><td>enum fields</td><td>Closed list of accepted values.</td></tr>
+<tr><td><code>pattern</code></td><td>fields, secrets</td><td>Regular expression the value must match, checked before storage.</td></tr>
+<tr><td><code>default_methods</code></td><td>account</td><td>Methods enabled on a new account. The installer may remove names, never add beyond the type.</td></tr>
+</tbody>
+</table>
+
+<h3>4.2 guide</h3>
+
+<p>The form covers <em>what</em> to fill. The guide covers <em>what to do before</em> opening the form: the trip
+to a provider's page, the setting to switch on, the key to create. It is a list of plain sentences, each with
+an optional link and an optional field it belongs to.</p>
+
+<pre><code>"guide": [
+  { "text": "Enable 2-step verification first.",
+    "url": "https://myaccount.google.com/security" },
+  { "text": "Create an app password for Mail.",
+    "url": "https://myaccount.google.com/apppasswords" },
+  { "text": "Paste the 16 letters here.", "field": "app_password" }
+]</code></pre>
+
+<p>A guide has no logic: no conditions, no waits, no automation. Three properties, nothing else. Anything that
+has to be <em>executed</em> belongs to <code>verify</code> or to a declared exchange, not to a step machine.</p>
+
+<p class="note">The guide never appears in discovery. An agent does not need to know how an app password is
+created; the person installing does.</p>
+
+<h2><span class="n">5</span>A method</h2>
+
+<table>
+<thead><tr><th style="width:20%">Key</th><th style="width:11%"></th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>description</code></td><td class="req">required</td><td>One line. It reaches the model, so it says what the method does, not how.</td></tr>
+<tr><td><code>transport</code></td><td class="req">required</td><td><code>http</code>, <code>smtp</code> or <code>imap</code>. There is no shell and no arbitrary code.</td></tr>
+<tr><td><code>endpoint</code></td><td class="req">required</td><td>Where the request goes, and the verb for HTTP.</td></tr>
+<tr><td><code>request</code></td><td class="req">required</td><td>The template. Its shape depends on the transport. Never leaves the server.</td></tr>
+<tr><td><code>fields</code></td><td class="req">required</td><td>What the caller fills. Each becomes an input announced in discovery.</td></tr>
+<tr><td><code>output</code></td><td class="req">optional</td><td>What comes back, projected. Without it, the caller receives the provider's raw answer.</td></tr>
+<tr><td><code>store</code></td><td class="req">optional</td><td>A secret returned by the provider to be sealed in the vault under a name.</td></tr>
+</tbody>
+</table>
+
+<h3>5.1 endpoint and request, per transport</h3>
+
+<p>The verb and the address belong together: they are the request line. What goes inside the request has a
+fixed shape per transport, so nothing is guessed.</p>
+
+<pre><code><span class="c">// http — one line, then three places</span>
+"endpoint": { "verb": "POST", "url": "https://api.example.com/v1/charges" },
+"request": {
+  "headers": { "Authorization": "Bearer {{secret.api_key}}",
+               "X-Api-Version": "2024-06" },
+  "query":   { },
+  "body":    { "amount": "{{input.amount}}", "currency": "{{input.currency}}" }
+}</code></pre>
+
+<pre><code><span class="c">// smtp — who sends, and what is sent</span>
+"endpoint": { "host": "smtp.example.com", "port": 465, "tls": "implicit" },
+"request": {
+  "auth":    { "user": "{{account.email}}", "password": "{{secret.app_password}}" },
+  "message": { "from": "{{account.email}}", "to": "{{input.to}}",
+               "subject": "{{input.subject}}", "body": "{{input.body}}" }
+}</code></pre>
+
+<pre><code><span class="c">// imap — who reads, from where, and what is fetched</span>
+"endpoint": { "host": "imap.example.com", "port": 993, "tls": "implicit" },
+"request": {
+  "auth":    { "user": "{{account.email}}", "password": "{{secret.app_password}}" },
+  "mailbox": "INBOX",
+  "fetch":   { "limit": "{{input.limit}}" }
+}</code></pre>
+
+<p><code>headers</code>, <code>query</code> and <code>body</code> are all optional, but at least one must
+exist. <code>Content-Type: application/json</code> is set by the server when <code>body</code> is an object;
+declaring another is allowed. A <code>Host</code> header is refused, because it would move the destination
+outside the allowlist.</p>
+
+<h3>5.2 Output marks</h3>
+
+<ul>
+<li><code>required</code>: the call fails if the field is absent.</li>
+<li><code>default</code>: the field is filled instead of failing.</li>
+<li><code>expected</code>: the field must arrive with this value, or the call fails with
+<code>unexpected_response</code>. A provider that answers <code>200</code> with <code>{"ok": false}</code> did
+not succeed.</li>
+</ul>
+
+<pre><code>"output": {
+  "ok":   { "path": "body.ok",   "type": "boolean", "expected": true },
+  "chat": { "path": "body.chat", "type": "text",    "default": "" }
+}</code></pre>
+
+<h2><span class="n">6</span>The four namespaces</h2>
+
+<p>Every placeholder resolves against one of these. There is no fifth, and none of them touches the host, the
+filesystem or another call.</p>
+
+<table>
+<thead><tr><th style="width:26%">Namespace</th><th>Resolves to</th></tr></thead>
+<tbody>
+<tr><td><code>{{defaults.x}}</code></td><td>A value declared in the pack's own defaults.</td></tr>
+<tr><td><code>{{account.x}}</code></td><td>A field filled by whoever created the account.</td></tr>
+<tr><td><code>{{secret.x}}</code></td><td>A secret read from the vault, decrypted in memory for the length of the call.</td></tr>
+<tr><td><code>{{input.x}}</code></td><td>A value sent by the caller, already validated against <code>fields</code>.</td></tr>
+</tbody>
+</table>
+
+<p>A value may take one filter: <code>{{input.name | default:"there"}}</code>. Nothing else is an expression.
+No conditions, no loops, no arithmetic. A pack that needs logic needs a new method, not a new language.</p>
+
+<h2><span class="n">7</span>What a pack never contains</h2>
+
+<ul>
+<li>No account: no alias, no address, no chat id.</li>
+<li>No credential, in any form, not even as an example with a real value.</li>
+<li>No private server URL. Only the hosts it needs, as a plain allowlist.</li>
+<li>No request path, header or endpoint in the discovery. Those stay inside the pack.</li>
+<li>No code: no script, no shell, no expression beyond the filter above.</li>
+</ul>
+
+<h2><span class="n">8</span>A complete pack: Gmail</h2>
+
+<pre><code>{
+  "micp": "0.3",
+  "integration": "gmail",
+  "description": "Send and read mail through a Google account.",
+
+  "account": {
+    "guide": [
+      { "text": "Enable 2-step verification first.",
+        "url": "https://myaccount.google.com/security" },
+      { "text": "Create an app password for Mail.",
+        "url": "https://myaccount.google.com/apppasswords" },
+      { "text": "Paste the 16 letters here.", "field": "app_password" }
+    ],
+    "fields": {
+      "email":        { "type": "email", "required": true,
+                        "help": "The Google account address." },
+      "display_name": { "type": "text", "help": "Shown in the From header." }
+    },
+    "secrets": {
+      "app_password": { "required": true,
+                        "pattern": "^[a-z]{4} ?[a-z]{4} ?[a-z]{4} ?[a-z]{4}$",
+                        "help": "Google app password, 16 letters." }
+    },
+    "default_methods": ["send", "list"]
+  },
+
+  "methods": {
+    "send": {
+      "description": "Send a message from this account.",
+      "transport": "smtp",
+      "endpoint": { "host": "smtp.gmail.com", "port": 465, "tls": "implicit" },
+      "request": {
+        "auth":    { "user": "{{account.email}}", "password": "{{secret.app_password}}" },
+        "message": { "from": "{{account.display_name}} &lt;{{account.email}}&gt;",
+                     "to": "{{input.to}}", "subject": "{{input.subject}}",
+                     "body": "{{input.body}}" }
+      },
+      "fields": {
+        "to":      { "type": "email", "required": true },
+        "subject": { "type": "text",  "required": true, "max": 200 },
+        "body":    { "type": "text",  "required": true }
+      },
+      "output": { "sent": { "type": "boolean", "expected": true },
+                  "message_id": { "type": "text" } }
+    },
+
+    "list": {
+      "description": "List the most recent messages in the inbox.",
+      "transport": "imap",
+      "endpoint": { "host": "imap.gmail.com", "port": 993, "tls": "implicit" },
+      "request": {
+        "auth":    { "user": "{{account.email}}", "password": "{{secret.app_password}}" },
+        "mailbox": "INBOX",
+        "fetch":   { "limit": "{{input.limit}}" }
+      },
+      "fields": { "limit": { "type": "number", "default": 10, "max": 100 } },
+      "output": { "ids": { "type": "list" }, "count": { "type": "number", "default": 0 } }
+    }
+  },
+
+  "destinations": ["smtp.gmail.com", "imap.gmail.com"],
+  "verify": { "method": "list", "input": { "limit": 1 }, "expect": { "ok": true } }
+}</code></pre>
+
+<h2><span class="n">9</span>The smallest pack</h2>
+
+<pre><code>{
+  "micp": "0.3",
+  "integration": "clock",
+  "description": "Read the time in a city.",
+  "account": {
+    "fields": { "city": { "type": "text", "required": true, "default": "Lisbon" } }
+  },
+  "methods": {
+    "now": {
+      "description": "Current local time.",
+      "transport": "http",
+      "endpoint": { "verb": "GET", "url": "https://worldtimeapi.org/api/timezone/Europe/{{account.city}}" },
+      "request": {},
+      "fields": {},
+      "output": { "time": { "path": "body.datetime", "type": "text" } }
+    }
+  },
+  "destinations": ["worldtimeapi.org"]
+}</code></pre>
+
+<p>Four keys, one method, no secret. Install it, create an account with a city, and discovery announces
+<code>clock.lisbon.now</code>.</p>
+
+<h2><span class="n">10</span>Where this is going</h2>
+
+<p>Three changes make up the 0.3 draft, and they break compatibility on purpose so that they break once:</p>
+
+<ol>
+<li><strong>The account schema replaces the account list.</strong> A pack is a type; accounts are created by whoever installs it.</li>
+<li><strong>The request has a fixed shape per transport.</strong> Headers, query and body have a home; the verb stays with the address.</li>
+<li><strong>The guide says what to do before the form.</strong> Sentences with a link and a field, no logic.</li>
+</ol>
+
+<p>Two things remain open and are not solved by this document: an <strong>exchange</strong> block for OAuth
+refresh tokens, and a rotation policy for the vault key. Both are specified separately, and neither changes the
+shape above.</p>
+
+<footer>
+  MICP · Managed Integration &amp; Credential Protocol · draft 0.3 · © 2026 Elizeu Carlos ·
+  <a href="/" style="color:inherit">the paper</a>
+</footer>
+
+</div>
+</body>
+</html>
