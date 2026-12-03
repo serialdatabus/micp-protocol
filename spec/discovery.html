@@ -202,38 +202,25 @@ name and the marks are published. Where it was found is nobody's business outsid
 
 <h2>7. Who decides what appears</h2>
 
-<p>A credential, and inside it a set of grants. Nothing else, and no parameter that can widen it.</p>
+<p>The credential, and nothing else. There is no parameter, no header and no filter object that widens it.</p>
 
-<pre><code>{
-  "token":  "pipeline-conteudo",          <span class="c">// a name, shown in the audit</span>
-  "grants": [
-    { "integration": "gmail",   "account": "elizeu",  "method": "*"    },
-    { "integration": "gmail",   "account": "support", "method": "send" },
-    { "integration": "youtube", "account": "*",       "method": "upload" }
-  ]
-}</code></pre>
+<p class="note">What comes back is what that credential can call. Not a superset, not a catalogue with
+disabled entries marked, not a list of what exists elsewhere on the server. The answer is the answer.</p>
 
-<p>One grant is a triple: integration, account, method. Each part may be <code>*</code>, meaning all. That is
-the whole permission model, and it is enough for a server shared by several clients, because the token is the
-boundary.</p>
+<p>Three consequences follow, and they are all the protocol has to say about it:</p>
 
-<pre><code>token ──► grants ──► integrations that still have a granted account
-                 ──► accounts granted inside them
-                 ──► methods granted inside those accounts</code></pre>
+<ul>
+<li>The list and the call always agree. A method that does not appear cannot be called, and a method that
+cannot be called does not appear.</li>
+<li>A thing that exists but cannot be reached answers exactly like a thing that does not exist. Otherwise the
+answer would describe the server instead of the caller.</li>
+<li>An answer with nothing in it is an answer, not an error. <code>{"micp":"0.3","integrations":[]}</code> is
+what a credential with nothing behind it gets.</li>
+</ul>
 
-<table>
-<thead><tr><th style="width:34%">Rule</th><th>Consequence</th></tr></thead>
-<tbody>
-<tr><td>The filter is the same in discovery and in the call</td><td>A method that is not listed answers <code>unknown_method</code>. Nothing is announced that cannot be used, and nothing is accepted that was not announced.</td></tr>
-<tr><td>A thing that exists but is not granted looks like a thing that does not exist</td><td>Otherwise discovery would double as a map of the server.</td></tr>
-<tr><td>The token's name is what the audit records</td><td><code>pipeline-conteudo · gmail · elizeu · send · ok · 214 ms</code>. Reading the log does not require another lookup.</td></tr>
-<tr><td>Revoking a token revokes everything at once</td><td>One row, one date. Rotating means a new token carrying the same grants.</td></tr>
-</tbody>
-</table>
-
-<p>The server stores a hash of the token, never the value, and shows the value once, at creation. A deployment
-with one person and one token uses a single grant with <code>*</code> in every part; the same code serves a
-server with ten clients.</p>
+<p>How a deployment decides which accounts a credential reaches is its own business: one credential per
+account, a list of permissions, a role, a column in a table. The protocol does not name any of it, because a
+client never sees it and never needs to.</p>
 
 <h2>8. The text projection</h2>
 
