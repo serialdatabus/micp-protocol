@@ -590,9 +590,7 @@ one person or a thousand customers.
     "secrets": {
       "app_password": { "required": true,
                         "help": "Google app password, 16 characters. Requires 2-step verification." }
-    },
-    "default_methods": ["send", "list"]
-  },
+    },},
 
   "methods": {
     "send": {

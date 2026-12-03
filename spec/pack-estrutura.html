@@ -63,9 +63,7 @@ why the account list is gone from the format and replaced by a schema of the fie
 
   "account": {
     "fields":  { <span class="c">&lt;field&gt;: {type, required?, default?, help?, values?, pattern?&gt;</span> },
-    "secrets": { <span class="c">&lt;name&gt;: {required?, help?, pattern?&gt;</span> },
-    "default_methods": ["&lt;method&gt;", …]
-  },
+    "secrets": { <span class="c">&lt;name&gt;: {required?, help?, pattern?&gt;</span> }},
 
   "methods": {
     "&lt;method&gt;": {
@@ -113,7 +111,6 @@ form that the person installing the pack will see.</p>
 <tr><td><code>help</code></td><td>fields, secrets</td><td>One line under the input. This is where a pack explains what to paste without explaining it in a README.</td></tr>
 <tr><td><code>values</code></td><td>enum fields</td><td>The closed list of accepted values.</td></tr>
 <tr><td><code>pattern</code></td><td>fields, secrets</td><td>A regular expression the value must match, checked before storage.</td></tr>
-<tr><td><code>default_methods</code></td><td>account</td><td>Which methods start enabled on a new account. The installer may remove names, never add beyond the type.</td></tr>
 </tbody>
 </table>
 

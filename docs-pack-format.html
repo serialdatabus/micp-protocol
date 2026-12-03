@@ -120,9 +120,7 @@ seeing anybody else's data.</p>
 
   "account": {
     "fields":  { <span class="c">&lt;field&gt;:   {type, required?, default?, help?, values?, pattern?}</span> },
-    "secrets": { <span class="c">&lt;name&gt;:    {required?, help?, pattern?}</span> },
-    "default_methods": ["&lt;method&gt;", …]
-  },
+    "secrets": { <span class="c">&lt;name&gt;:    {required?, help?, pattern?}</span> }},
 
   "methods": {
     "&lt;method&gt;": {
@@ -173,7 +171,6 @@ straight to the vault.</p>
 <tr><td><code>help</code></td><td>fields, secrets</td><td>One line under the input. Where a pack explains what to paste.</td></tr>
 <tr><td><code>values</code></td><td>enum fields</td><td>Closed list of accepted values.</td></tr>
 <tr><td><code>pattern</code></td><td>fields, secrets</td><td>Regular expression the value must match, checked before storage.</td></tr>
-<tr><td><code>default_methods</code></td><td>account</td><td>Methods enabled on a new account. The installer may remove names, never add beyond the type.</td></tr>
 </tbody>
 </table>
 
@@ -555,9 +552,7 @@ conditions, no loops, no arithmetic. A pack that needs logic needs a new method,
       "app_password": { "required": true,
                         "pattern": "^[a-z]{4} ?[a-z]{4} ?[a-z]{4} ?[a-z]{4}$",
                         "help": "Google app password, 16 letters." }
-    },
-    "default_methods": ["send", "list"]
-  },
+    }},
 
   "methods": {
     "send": {
@@ -622,9 +617,7 @@ creates an issue with state <code>open</code>, and a pack can demand exactly tha
     "secrets": {
       "token": { "required": true, "pattern": "^(github_pat_|ghp_)",
                  "help": "Fine-grained personal access token." }
-    },
-    "default_methods": ["create_issue", "list_issues"]
-  },
+    }},
 
   "methods": {
 
@@ -756,6 +749,10 @@ rules, a small vocabulary of conditions, and a second definition of success next
 mark that <code>output</code> already carries. A call is a call: a wrong credential fails it, and the server names the failure.</p>
 
 <p>A pack declares the calls people make, and nothing else.</p>
+
+<p><code>default_methods</code> was removed for the same reason accounts were: a pack describes a type, and
+which methods an account has is data, chosen when the account is created. Discovery already answers the only
+question that matters, and it answers it with that account's own list.</p>
 
 <p>Two things remain open and are not solved by this document: an <strong>exchange</strong> block for OAuth
 refresh tokens, and a rotation policy for the vault key. Both are specified separately, and neither changes the
