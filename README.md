@@ -74,7 +74,7 @@ The canonical text is the paper and the reference page, not this file:
 
 | What | Where |
 |---|---|
-| The paper, 0.3, 17 pages | [`spec/MICP-v0.3.pdf`](spec/MICP-v0.3.pdf) · [micpprotocol.com](https://micpprotocol.com) |
+| The documentation, 0.3, 50 pages | [`spec/MICP-v0.3.pdf`](spec/MICP-v0.3.pdf) · [micpprotocol.com](https://micpprotocol.com) |
 | The pack format, field by field | [micpprotocol.com/pack-format](https://micpprotocol.com/pack-format) |
 | The discovery endpoints | [`spec/MICP-discovery.pdf`](spec/MICP-discovery.pdf) |
 | A pack from start to finish | Appendix A of the paper |
