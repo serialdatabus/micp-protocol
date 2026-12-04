@@ -182,6 +182,7 @@
   <ol>
     <li><a href="#abstract">Abstract</a></li>
     <li><a href="#s1">1&nbsp; Introduction</a></li>
+    <li class="sub"><a href="#who">1.1&nbsp; Who this is for</a></li>
     <li><a href="#s2">2&nbsp; The model</a></li>
     <li><a href="#s3">3&nbsp; Keys</a></li>
     <li class="sub"><a href="#sub31">3.1&nbsp; Storage and retrieval</a></li>
@@ -208,7 +209,7 @@
 <div class="sheet">
 
   <header class="paper">
-    <div class="version">v0.3 · November 2026</div>
+    <div class="version">Specification · MICP 0.3 · November 2026</div>
     <h1 class="title">Managed Integration &amp; Credential Protocol</h1>
     <p class="subtitle">A protocol for one server that connects many services, and never lends the agent the keys</p>
     <div class="dateline">26 November 2026</div>
@@ -223,7 +224,10 @@
       spreadsheet. The usual way to grant that access is to hand the agent a credential (a token, a password, an API key) and to hope that the transcript stays private. In it, an agent never holds a credential. Integrations declare what exists;
       accounts hold the secrets, encrypted under a single vault key and enable the methods they may use; and every
       call is scoped and recorded. We separate what a protocol must specify from what an implementation may choose, and we show that
-      the same rules serve an agent, a scheduled job and a back-end service without change.</p>
+      the same rules serve an agent, a scheduled job and a back-end service without change. This document is a
+      specification. It describes what a server and a client must do to understand each other, and nothing
+      about how either is built or sold. An implementation that satisfies Section 7 may call itself MICP 0.3
+      compatible.</p>
       <p class="keywords"><b>Keywords:</b> agent tooling, credential management, least privilege,
       declarative integration, audit</p>
     </div>
@@ -289,6 +293,11 @@
     integrations an operator has installed, each with its accounts and the methods those accounts may use. It
     is not a library and not a framework. It is a place where credentials live and calls are decided.</p>
 
+    <p>An integration does not have to be somebody else's product. The same file describes an internal
+    API, a legacy system behind a thin wrapper, or a generic webhook. What the protocol requires is that the
+    service can be described as methods with fixed shapes; everything else is the operator's business. A
+    system nobody wants to touch becomes, once described, a contract with an audit trail.</p>
+
     <p class="lead">An agent needs to send an email. The easy way is to paste an application password into the chat. It works. For about three weeks, nobody notices anything.</p>
 
     <p>Then the account is used by someone else. Or the password is changed at the provider. Or a support ticket arrives with the whole conversation attached. The password now lives in four places: the chat, the provider's logs, the client's history, and whatever the user pasted it into. None of them is where it should be.</p>
@@ -300,6 +309,16 @@
     <p>MICP describes the layer below. The unit that matters is not the integration but the <em>method on a specific account</em>. Passwords belong to a vault, not to a caller. Permission is data, not a property of a key.</p>
 
     <p>Section 2 gives the model. Section 3 covers keys. Section 4 shows a call. Section 5 explains discovery. Section 6 describes how to build a client. Section 7 lists the conformance checks. Section 8 separates what is implemented from what is planned. Section 9 relates this layer to other tool-calling standards.</p>
+
+    <h3 id="who">1.1 Who this is for</h3>
+
+    <p><strong>If you are implementing a server.</strong> Section 2 gives the model, Section 3 the keys,
+    Section 6 the steps, and Section 7 the list an implementation must satisfy. Nothing else is required, and
+    no part of this document depends on a particular database, language or vendor.</p>
+
+    <p><strong>If you are implementing a client.</strong> Section 5 is the whole of what a client needs to
+    know: two endpoints to ask, one to call, and one envelope to read. A client that speaks those three calls
+    can talk to any conforming server, including one written by somebody else.</p>
   </section>
 
   <!-- 2 -->
@@ -309,8 +328,9 @@
     <p>Three nouns, and one rule for each:</p>
 
     <ul>
-      <li>An <strong>integration</strong> is a type, such as <code>gmail</code>, <code>stripe</code> or <code>telegram</code>. It declares the methods this service can perform and how a credential for it is
-      obtained.</li>
+      <li>An <strong>integration</strong> is a type, such as <code>gmail</code>, <code>stripe</code> or <code>telegram</code>. It may wrap a public
+      service, an API of your own, or an adapter written around something older; the protocol draws no line
+      between them. It declares the methods this service can perform and what an account for it needs.</li>
       <li>An <strong>account</strong> is one credential attached to an integration: a mailbox, a store, a bot. Accounts are data: adding the tenth Gmail account is one row, not a new integration.</li>
       <li>A <strong>method</strong> is one operation with a contract: an input schema, an output schema, a
       transport, and a declaration of the secret it needs.</li>
@@ -426,17 +446,20 @@
   <section id="s3">
     <h2 class="sec"><span class="num">3</span>Keys</h2>
 
-    <p>MICP has two kinds of key, and they answer different questions. Provider keys belong to the services, and there are many. The vault key belongs to the server, and there is one.</p>
+    <p>MICP defines two keys, and they answer different questions. The vault key belongs to the server, and there is one. The access token belongs to a caller, and there can be as many as there are callers.</p>
 
     <table>
       <caption><b>Table 1.</b> Keys in a MICP deployment.</caption>
       <thead><tr><th>Key</th><th>Count</th><th>Function</th><th>Leaves the server</th></tr></thead>
       <tbody>
         <tr><td>Vault key</td><td>one per server</td><td>encrypts and decrypts stored credentials</td><td>never</td></tr>
-        <tr><td>Account credential</td><td>one per account</td><td>what the provider issued</td><td>only on the outbound call</td></tr>
         <tr><td>Access token</td><td>one per caller</td><td>who may call which method</td><td>to that caller</td></tr>
       </tbody>
     </table>
+
+    <p>The provider credential is not a MICP key. It is what the service issued, and the protocol only
+    carries it on the outbound call: the vault holds it encrypted, the executor decrypts it in memory, and
+    nothing else ever sees it.</p>
 
     <p>The vault key is the only secret an operator has to keep, rotate and back up. It does not authenticate anyone and it does not grant anything: it opens a store. Permission is a property of the deployment, not of the key: what an account may do is decided
     where the account is enabled, and the key only opens the store. It is a plain pair of keys: one private key that decrypts, one public key that encrypts. Two files, two lines of configuration, no special format: X25519 to agree a secret, AES-256-GCM to seal each value, and the record's address mixed into the authenticated data. Three commands cover its whole life: <code>keygen</code>, <code>verify</code> and <code>rotate</code>.</p>
@@ -890,6 +913,9 @@ not exist.</p>
     <p>The reference implementation meets all but three: item 3 and the two-level catalogue in item 7 are
     specified here and not yet built, and item 9 is planned. They are listed because the protocol requires
     them, and because a reader deserves to know which promises are still open.</p>
+
+    <p>A pack describes one shape. It does not branch on the account: when two providers disagree on the
+    request, they are two packs, and the caller picks one by name.</p>
   </section>
 
 <section id="status">
@@ -1157,7 +1183,9 @@ on that account, chosen when the account was created, and the discovery never sh
     <div class="row">
       <div>
         <strong>MICP</strong>: Managed Integration &amp; Credential Protocol<br>
-        v0.3 · 26 November 2026 · micpprotocol.com
+        v0.3 · 26 November 2026 · micpprotocol.com<br>
+        A specification for integration servers and their clients. The reference implementation is
+        private and is not part of this document.
       </div>
       <div style="text-align:right">
         © 2026 Elizeu Carlos. All rights reserved. No reproduction without permission.
