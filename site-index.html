@@ -331,7 +331,7 @@
       <li>An <strong>integration</strong> is a type, such as <code>gmail</code>, <code>stripe</code> or <code>telegram</code>. It may wrap a public
       service, an API of your own, or an adapter written around something older; the protocol draws no line
       between them. It declares the methods this service can perform and what an account for it needs.</li>
-      <li>An <strong>account</strong> is one credential attached to an integration: a mailbox, a store, a bot. Its name is an alias chosen by whoever creates it, and nothing more: the protocol never assumes an address, a phone number or a user id, so a server is free to offer mailboxes while another offers stores. What an account holds is declared by the pack, in <code>account.fields</code> and <code>account.secrets</code>. Accounts are data: adding the tenth Gmail account is one row, not a new integration.</li>
+      <li>An <strong>account</strong> is one credential attached to an integration: a mailbox, a store, a bot. Its name is an alias chosen by whoever creates it, and nothing more: the protocol never assumes an address, a phone number or a user id, so a server is free to offer mailboxes while another offers stores. What an account holds is declared by the pack, in <code>account.fields</code> and <code>account.secrets</code>. Accounts are data: adding the tenth Gmail account is one row, not a new integration. The alias is written in lowercase letters, digits and underscores, and never in mixed case: it travels inside a URL path and is compared by systems that ignore case, so two aliases that differ only by a capital letter are a bug waiting to happen.</li>
       <li>A <strong>method</strong> is one operation with a contract: an input schema, an output schema, a
       transport, and a declaration of the secret it needs.</li>
     </ul>
@@ -571,9 +571,9 @@
   one is a well-formed refusal.</p>
 
     <p>The name in the path is three parts joined by dots, and each part is <code>[a-z][a-z0-9_]*</code>.
-    That is the only alphabet the protocol fixes: an integration, an account and a method may be anything the
-    server wants, as long as the alias is written that way. A server chooses what an account is; it does not
-    choose the characters.</p>
+    That is the only alphabet the protocol fixes, and it is lowercase on purpose: an alias that differs from
+    another only by a capital letter is the same name in one system and a different one in the next. A server
+    chooses what an account is; it does not choose the characters.</p>
 
     <pre><code>POST /v1/call/gmail.elizeu.send
 Authorization: Bearer &lt;access token&gt;       <span class="cmt"># who is calling, and only that</span>
