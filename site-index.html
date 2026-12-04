@@ -977,13 +977,12 @@ not exist.</p>
     exactly which method it wants benefits from the same three properties: the secret stays in the vault, the
     method is declared rather than coded, and the call leaves a record.</p>
 
-    <p>A caller needs two things: the server's address and a credential. It does not need a model, a
-    framework, or an SDK. That is why the protocol is specified as HTTP and JSON: a cron entry with
+    <p>A caller needs two things: the server's address and a credential. It does not need an AI model, a framework, or an SDK. That is why the protocol is specified as HTTP and JSON: a cron entry with
     <code>curl</code> is a first-class caller, and so is a compiler with a generated client.</p>
 
     <p>The same holds for the other direction. A deployment that already has its own scheduler does not have
     to adapt to an agent framework to use this: it calls <code>POST /v1/call/{integration}.{account}.{method}</code>
-    and reads <code>{ok, output}</code>. Whether a model, a queue worker or a person asked for it is a detail
+    and reads <code>{ok, output}</code>. Whether an AI model, a queue worker or a person asked for it is a detail
     the server records and does not need to know.</p>
   </section>
 
