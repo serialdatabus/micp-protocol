@@ -37,7 +37,7 @@
   .sub { font-style:italic; color:var(--ink-2); font-size:19px; margin:0 0 18px; max-width:58ch; }
 
   h2 { font-size:23px; font-weight:400; margin:38px 0 12px; padding-bottom:8px; border-bottom:1px solid var(--rule); }
-  h2 .n { font-family:var(--hand); color:var(--ink-3); margin-right:10px; }
+  h2 .n { font-family:var(--serif); font-size:16px; font-variant-numeric:tabular-nums; color:var(--ink-3); margin-right:12px; vertical-align:2px; }
   h3 { font-size:17px; margin:26px 0 8px; }
   h4 { font-size:14.5px; margin:20px 0 6px; font-weight:400; font-style:italic; color:var(--ink-2); }
   p { margin:0 0 14px; text-align:justify; }
@@ -69,6 +69,25 @@
     pre { font-size:11.6px; white-space:pre-wrap; overflow-wrap:anywhere; }
     table { font-size:13.6px; }
   }
+
+  nav.mini{margin:26px 0 10px;padding:14px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);
+    display:grid;grid-template-columns:1fr 1fr;gap:0 28px;font-size:13.5px}
+  nav.mini .cap{grid-column:1/-1;font-family:var(--hand);font-size:12px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--ink-3);margin-bottom:6px}
+  nav.mini ol{margin:0;padding-left:20px;columns:1}
+  nav.mini li{margin:0 0 3px}
+  nav.mini a{color:var(--ink-2);text-decoration:none}
+  nav.mini a:hover{color:var(--ink);text-decoration:underline}
+  .lead-note{background:var(--paper-2);border-left:2px solid var(--rule-2);padding:9px 13px;font-size:13.5px;
+    color:var(--ink-2);margin:14px 0 18px}
+  ol.steps{list-style:none;padding-left:0;margin:16px 0;counter-reset:s}
+  ol.steps li{position:relative;padding-left:30px;margin-bottom:9px;counter-increment:s}
+  ol.steps li::before{content:counter(s) ".";position:absolute;left:0;top:1px;font-family:var(--serif);
+    font-size:13.5px;font-variant-numeric:tabular-nums;color:var(--ink-3)}
+  ul.rules{margin:14px 0;padding-left:20px}
+  ul.rules li{margin-bottom:6px}
+  .ex{border-left:2px solid var(--rule-2);padding-left:14px;margin:22px 0}
+  .ex h4{font-family:var(--serif);font-size:14px;font-weight:600;margin:0 0 6px}
 </style>
 </head>
 <body>
@@ -91,7 +110,27 @@
   one sends and what it returns. No accounts, no credentials, no code.</p>
 </header>
 
-<h2><span class="n">1</span>What a pack is</h2>
+<nav class="mini">
+  <div class="cap">On this page</div>
+  <ol>
+    <li><a href="#p1">What a pack is</a></li>
+    <li><a href="#p2">The skeleton</a></li>
+    <li><a href="#p3">Top level</a></li>
+    <li><a href="#p4">The account and its guide</a></li>
+    <li><a href="#p5">A method</a></li>
+    <li><a href="#p6">The four namespaces</a></li>
+    <li><a href="#p7">Every name, in lowercase</a></li>
+    <li><a href="#p8">What a pack never contains</a></li>
+    <li><a href="#p9">A complete pack: Gmail</a></li>
+    <li><a href="#p10">The smallest pack</a></li>
+    <li><a href="#p11">Three worked examples</a></li>
+    <li><a href="#p12">For implementers</a></li>
+    <li><a href="#p13">How one could run this</a></li>
+    <li><a href="#p14">What 0.3 changed</a></li>
+  </ol>
+</nav>
+
+<h2 id="p1"><span class="n">1</span>What a pack is</h2>
 
 <p>A pack is a type, not an instance. It says <em>this is Gmail</em>: it needs an address and an app password,
 it can send, list and read. It says nothing about whose mailbox. The accounts are created later, one row per
@@ -100,13 +139,15 @@ connection, by whoever installs it.</p>
 <p>That is why the same file can be published, reviewed and installed by a thousand people without any of them
 seeing anybody else's data.</p>
 
-<h2><span class="n">2</span>The skeleton</h2>
+<h2 id="p2"><span class="n">2</span>The skeleton</h2>
 
 <pre><code>{
   "micp": "0.3",
   "integration": "&lt;name&gt;",
   "description": "&lt;one line, shown in discovery&gt;",
   "icon": "&lt;https url, optional&gt;",
+
+  "defaults": { "&lt;name&gt;": "&lt;literal&gt;" },
 
   "guide": [
     { "text": "Enable 2-step verification first.",
@@ -136,7 +177,7 @@ seeing anybody else's data.</p>
   "destinations": ["&lt;host&gt;", …]
 }</code></pre>
 
-<h2><span class="n">3</span>Top level</h2>
+<h2 id="p3"><span class="n">3</span>Top level</h2>
 
 <table>
 <thead><tr><th style="width:24%">Key</th><th style="width:11%"></th><th>Meaning</th></tr></thead>
@@ -145,18 +186,22 @@ seeing anybody else's data.</p>
 <tr><td><code>integration</code></td><td class="req">required</td><td>The type name: <code>gmail</code>, <code>stripe</code>, <code>telegram</code>. Lowercase, digits, <code>_</code> and <code>-</code>. First part of every callable name.</td></tr>
 <tr><td><code>description</code></td><td class="req">required</td><td>One sentence, shown in discovery next to the integration.</td></tr>
 <tr><td><code>icon</code></td><td class="req">optional</td><td>Square image for the pack list. Without it, the client draws a monogram from the name.</td></tr>
+<tr><td><code>defaults</code></td><td class="req">optional</td><td>Literals written once and reused by the templates. Text, number or boolean: never a secret, never a reference to an account.</td></tr>
 <tr><td><code>account</code></td><td class="req">required</td><td>The schema of a connection: what to fill, what to keep secret, which methods start enabled. Machine input.</td></tr>
 <tr><td><code>guide</code></td><td class="req">optional</td><td>What a person must do before and while filling the form. Human help, never sent to an agent.</td></tr>
 <tr><td><code>methods</code></td><td class="req">required</td><td>The operations of the type. At least one.</td></tr>
-<tr><td><code>destinations</code></td><td class="req">required</td><td>Allowlist of hosts. Rendered with the account values before every call, so a hand-edited host is caught.</td></tr>
+<tr><td><code>destinations</code></td><td class="req">required</td><td>Allowlist of hosts. A host may come from <code>defaults</code> or from an account field, which is how one pack serves ten companies with ten ERPs; the check is therefore done on every call, on the URL after the placeholders are filled, and a host outside the list is refused before the request leaves the server.</td></tr>
 </tbody>
 </table>
 
-<h2><span class="n">4</span>The account and its guide</h2>
+<h2 id="p4"><span class="n">4</span>The account and its guide</h2>
 
 <p>This replaced the account list. Each key under <code>fields</code> becomes one input in the form that the
 person installing the pack sees; each key under <code>secrets</code> becomes a masked input whose value goes
-straight to the vault.</p>
+straight to the vault. The name of an account is not described here, because a pack never holds
+one: whoever installs the pack chooses an alias, in lowercase letters, digits and underscores. Lowercase is not
+style. The alias ends up inside a URL path, and a name that differs from another only by a capital letter is one
+name in one system and two in the next.</p>
 
 <h3>4.1 fields and secrets</h3>
 
@@ -281,13 +326,13 @@ downloads them on install, hashes them, and refuses the pack when they do not ma
 <p class="note">How an image is displayed is the client's decision: 300 pixels in a drawer, 600 in a full page, or
 not at all. The pack declares what exists; the client decides how it looks.</p>
 
-<h2><span class="n">5</span>A method</h2>
+<h2 id="p5"><span class="n">5</span>A method</h2>
 
 <table>
 <thead><tr><th style="width:20%">Key</th><th style="width:11%"></th><th>Meaning</th></tr></thead>
 <tbody>
 <tr><td><code>description</code></td><td class="req">required</td><td>One line. It reaches the model, so it says what the method does, not how.</td></tr>
-<tr><td><code>transport</code></td><td class="req">required</td><td><code>http</code>, <code>smtp</code> or <code>imap</code>. There is no shell and no arbitrary code.</td></tr><tr><td><code>transport</code></td><td class="req">required</td><td><code>http</code>, <code>smtp</code> or <code>imap</code>. There is no shell and no arbitrary code.</td></tr>
+<tr><td><code>transport</code></td><td class="req">required</td><td><code>http</code>, <code>smtp</code> or <code>imap</code>. There is no shell and no arbitrary code.</td></tr>
 <tr><td><code>format</code></td><td class="req">optional</td><td>HTTP only: <code>json</code>, <code>text</code> or <code>none</code>. Defaults to sniffing the body. See 5.4.</td></tr>
 <tr><td><code>endpoint</code></td><td class="req">required</td><td>Where the request goes, and the verb for HTTP.</td></tr>
 <tr><td><code>request</code></td><td class="req">optional</td><td>The template. Its shape depends on the transport. Never leaves the server.</td></tr>
@@ -378,7 +423,12 @@ change.</p>
             "raw": "…" } }</code></pre>
 
 <p>An <code>output</code> block then picks from it. The name on the left is what the caller sees; the path on
-the right is where the value lives in the object above.</p>
+the right is where the value lives in the object above.</p></p>
+
+<p>A path is a dotted name and nothing else: no wildcards, no indexes, no expressions.
+<code>body.data.0.id</code> is not a path, and neither is <code>body.data.*.id</code>. When a provider answers
+with a list of objects, a pack projects the list as a whole and the caller receives it, or the method is designed
+around a single object. Anything more clever than that belongs in code, and a pack is not code.
 
 <pre><code>"output": {
   "ids":   { "path": "imap.ids",   "type": "list" },
@@ -474,7 +524,74 @@ deployment that needs it writes an adapter, and the protocol is unchanged.</li>
 <p class="note">A call is a deterministic mapping: one request in, one response out. A pack that needs a stream, a
 file or a session is not a pack.</p>
 
-<h2><span class="n">6</span>The four namespaces</h2>
+<h3>5.5 store: values the provider hands back</h3>
+
+<p>Some calls return something that has to outlive the call and must never be shown to anyone: a webhook
+signing secret the provider created, a per-account key issued on first use, a token that is really a credential.
+<code>output</code> is the wrong place for it, because everything in <code>output</code> goes back to the caller.
+<code>store</code> is the place: it reads a value from the response and seals it in the vault, as a secret of that
+account.</p>
+
+<pre><code>"store": {
+  "webhook_secret": { "path": "body.secret", "type": "text" }
+}</code></pre>
+
+<p>The rules, in full:</p>
+
+<ul class="rules">
+  <li><code>path</code> reads from the same response object that <code>output</code> reads (5.3).</li>
+  <li>The value becomes a secret of the account, under the name given here. From that moment a template can use
+  it: <code>{{secrets.webhook_secret}}</code>. It is encrypted like any other secret, with the same key and the
+  same authenticated data.</li>
+  <li>It never appears in the envelope, in discovery, in the call's own response, or in a log. The only way to
+  use it is to reference it in another template.</li>
+  <li>If the provider does not return it, the call did not succeed: the error is <code>invalid_output</code>,
+  with the name of the field. Silent success with an empty secret is the one outcome that must not happen.</li>
+  <li>A value is overwritten on every successful call that declares it. That is how a rotating token stays
+  current. When the provider issues it once, declare <code>store</code> only on the method that creates it.</li>
+  <li><code>store</code> reads from this response only: never from the request, from the input, or from another
+  method.</li>
+  <li>A server that does not implement <code>store</code> must refuse a pack that declares it, with
+  <code>unsupported_feature</code>. Ignoring it would hand the next call an empty secret and the failure would
+  surface a week later, on a customer's account.</li>
+</ul>
+
+<p>A worked example: an API that gives each account a webhook, and signs what it sends.</p>
+
+<pre><code>"methods": {
+  "create_hook": {
+    "description": "Create the webhook this account will use.",
+    "transport": "http",
+    "endpoint": { "verb": "POST", "url": "https://api.example.com/hooks" },
+    "request": {
+      "headers": { "Authorization": "Bearer {{secrets.api_key}}" },
+      "body":    { "url": "{{input.url}}" }
+    },
+    "fields": { "url": { "type": "url", "required": true } },
+    "output": { "id": { "path": "body.id", "type": "text" } },
+    "store":  { "webhook_secret": { "path": "body.secret", "type": "text" } }
+  },
+
+  "rotate_hook": {
+    "description": "Ask the provider for a new signing secret.",
+    "transport": "http",
+    "endpoint": { "verb": "POST", "url": "https://api.example.com/hooks/rotate" },
+    "request": { "headers": { "Authorization": "Bearer {{secrets.api_key}}" } },
+    "fields": {},
+    "output": { "rotated": { "path": "constant:true", "type": "boolean", "expected": true } },
+    "store":  { "webhook_secret": { "path": "body.secret", "type": "text" } }
+  }
+}</code></pre>
+
+<p>After <code>create_hook</code> runs once, <code>webhook_secret</code> exists for that account and no other.
+After <code>rotate_hook</code>, the same name holds the new value; the old one is gone, and nothing had to be
+asked of the person who installed the pack.</p>
+
+<p>Two things <code>store</code> is not. It is not a cache: what it keeps is a credential, never a response, and
+a pack cannot read it back as data. And it is not a place for the caller's own input: if a person types a
+secret, it belongs in <code>account.secrets</code>, which is filled at install time.</p>
+
+<h2 id="p6"><span class="n">6</span>The four namespaces</h2>
 
 <p>Every placeholder resolves against one of four roots. There is no fifth, and none of them touches the host,
 the filesystem or another call.</p>
@@ -482,7 +599,7 @@ the filesystem or another call.</p>
 <table>
 <thead><tr><th style="width:24%">Placeholder</th><th style="width:24%">Comes from</th><th>Resolves to</th></tr></thead>
 <tbody>
-<tr><td><code>{{defaults.x}}</code></td><td>pack <code>defaults</code></td><td>A value declared in the pack.</td></tr>
+<tr><td><code>{{defaults.x}}</code></td><td>pack <code>defaults</code></td><td>A literal declared once in the pack and reused by every method that needs it.</td></tr>
 <tr><td><code>{{account.x}}</code></td><td>pack <code>account.fields</code></td><td>A plain field filled by whoever created the account.</td></tr>
 <tr><td><code>{{secrets.x}}</code></td><td>pack <code>account.secrets</code></td><td>A secret read from the vault, decrypted in memory for the length of the call.</td></tr>
 <tr><td><code>{{input.x}}</code></td><td>method <code>fields</code></td><td>A value sent by the caller, already validated.</td></tr>
@@ -492,6 +609,11 @@ the filesystem or another call.</p>
 <p><code>account.</code> is an alias for <code>account.fields.</code>, kept because
 <code>{{account.email}}</code> reads and <code>{{account.fields.email}}</code> does not. It is the only alias in
 the format, and <code>account.fields.x</code> is not accepted: one way to write a thing.</p>
+
+<p class="note"><code>defaults</code> is for literals only: text, numbers, booleans. It cannot hold a
+secret, a reference to an account, an object or a list. It is a place to write the base URL once, not a
+second configuration layer: the fields an account fills live in <code>account.fields</code>, and nowhere
+else.</p>
 
 <h3>6.1 A name may exist on both sides</h3>
 
@@ -519,7 +641,18 @@ ambiguous.</p>
 <p>A value may take one filter: <code>{{input.name | default:"there"}}</code>. Nothing else is an expression. No
 conditions, no loops, no arithmetic. A pack that needs logic needs a new method, not a new language.</p>
 
-<h2><span class="n">7</span>What a pack never contains</h2>
+<h2 id="p7"><span class="n">7</span>Every name, in lowercase</h2>
+
+<p>One rule covers every key a pack can contain: the integration, the methods, the fields, the secrets, the
+names in <code>defaults</code> and the keys of an <code>output</code>. Each is written in lowercase letters,
+digits and underscores: <code>[a-z][a-z0-9_]*</code>.</p>
+
+<p>This is not style. A name travels inside a URL path, and path matching is case-insensitive on many servers;
+a database index may or may not agree; and a pack with <code>Email</code> and <code>email</code> side by side
+holds two fields that look like one. A validator that accepts mixed case is a validator that lets a
+configuration fail in production, once, for one customer.</p>
+
+<h2 id="p8"><span class="n">8</span>What a pack never contains</h2>
 
 <ul>
 <li>No account: no alias, no address, no chat id.</li>
@@ -529,7 +662,7 @@ conditions, no loops, no arithmetic. A pack that needs logic needs a new method,
 <li>No code: no script, no shell, no expression beyond the filter above.</li>
 </ul>
 
-<h2><span class="n">8</span>A complete pack: Gmail</h2>
+<h2 id="p9"><span class="n">9</span>A complete pack: Gmail</h2>
 
 <pre><code>{
   "micp": "0.3",
@@ -708,7 +841,7 @@ wrong thing.</p>
 in the endpoint, and it is the honest way to describe that API. But it is not an example about headers, so it
 lives in its own pack.</p>
 
-<h2><span class="n">9</span>The smallest pack</h2>
+<h2 id="p10"><span class="n">10</span>The smallest pack</h2>
 
 <pre><code>{
   "micp": "0.3",
@@ -732,7 +865,299 @@ lives in its own pack.</p>
 <p>Four keys, one method, no secret. Install it, create an account with a city, and discovery announces
 <code>clock.lisbon.now</code>.</p>
 
-<h2><span class="n">10</span>What 0.3 changed</h2>
+<h2 id="p11"><span class="n">11</span>Three worked examples</h2>
+
+<p>The Gmail pack above is one shape: two transports that are not HTTP, one account field, one secret. These
+three are the others. Each is complete enough to install, and between them they cover every part of the
+format that a server has to interpret.</p>
+
+<div class="ex">
+<h4>A. A payment API, with a bearer token and a body</h4>
+
+<p>Everything that matters here is ordinary: a header built from a secret, a JSON body built from input, three
+values projected out of the answer, and a second method that lists what happened last month. Note the list
+method: it takes a <code>page_token</code> because that is what the provider calls it. The protocol has no
+paging, and does not need one: a cursor is an input like any other.</p>
+
+<pre><code>{
+  "micp": "0.3",
+  "integration": "payments",
+  "description": "Charge a card and read the charges of this account.",
+
+  "account": {
+    "fields":  { "mode": { "type": "text", "values": ["live", "test"], "default": "test",
+                           "help": "Which side of the provider to use." } },
+    "secrets": { "api_key": { "required": true, "pattern": "^sk_(live|test)_[A-Za-z0-9]{16,}$" } }
+  },
+
+  "methods": {
+    "charge": {
+      "description": "Charge an amount, in the smallest unit of the currency.",
+      "transport": "http",
+      "format": "json",
+      "endpoint": { "verb": "POST", "url": "https://api.example.com/v1/charges" },
+      "request": {
+        "headers": { "Authorization": "Bearer {{secrets.api_key}}",
+                     "Idempotency-Key": "{{input.request_id}}" },
+        "body":    { "amount": "{{input.amount}}", "currency": "{{input.currency}}" }
+      },
+      "fields": {
+        "amount":     { "type": "number", "required": true },
+        "currency":   { "type": "text",   "required": true, "values": ["eur", "usd", "gbp"] },
+        "request_id": { "type": "text",   "required": true, "max": 64 }
+      },
+      "output": {
+        "id":       { "path": "body.id", "type": "text" },
+        "status":   { "path": "body.status", "type": "text" },
+        "captured": { "path": "body.captured", "type": "boolean", "expected": true }
+      }
+    },
+
+    "list_charges": {
+      "description": "List charges, newest first.",
+      "transport": "http",
+      "format": "json",
+      "endpoint": { "verb": "GET", "url": "https://api.example.com/v1/charges" },
+      "request": {
+        "headers": { "Authorization": "Bearer {{secrets.api_key}}" },
+        "query":   { "limit": "{{input.limit}}", "starting_after": "{{input.page_token}}" }
+      },
+      "fields": {
+        "limit":      { "type": "number", "default": 10, "max": 100 },
+        "page_token": { "type": "text", "help": "The id of the last charge of the previous page." }
+      },
+      "output": {
+        "has_more":    { "path": "body.has_more", "type": "boolean" },
+        "next_cursor": { "path": "body.next_cursor", "type": "text", "default": "" },
+        "count":       { "path": "body.count", "type": "number", "default": 0 }
+      }
+    }
+  },
+
+  "destinations": ["api.example.com"]
+}</code></pre>
+
+<p>Three details worth copying. <code>Idempotency-Key</code> is filled from an input, so a retry with the same
+<code>request_id</code> cannot charge twice. The <code>mode</code> field uses <code>values</code>, so a form
+shows a choice instead of a text box, and a model cannot invent a third mode. And <code>next_cursor</code> has a
+<code>default</code>, so the last page returns an empty string instead of failing on a missing path.</p>
+</div>
+
+<div class="ex">
+<h4>B. An internal system, with basic auth and a query string</h4>
+
+<p>The interesting case for a company: an old system with no JSON, no token and no documentation. It speaks
+HTTP, it wants a query string and a password, and it answers in plain text. That is enough.</p>
+
+<pre><code>{
+  "micp": "0.3",
+  "integration": "erp",
+  "description": "Read stock levels from the internal ERP.",
+
+  "account": {
+    "fields":  { "base_url": { "type": "url", "required": true,
+                               "help": "The ERP address, for example https://erp.internal.example." },
+                 "company":  { "type": "text", "required": true } },
+    "secrets": { "basic_auth": { "required": true,
+                                 "help": "user:password, base64 encoded. The provider wants it that way." } }
+  },
+
+  "methods": {
+    "stock": {
+      "description": "Read the stock level of one article.",
+      "transport": "http",
+      "format": "text",
+      "endpoint": { "verb": "GET", "url": "{{account.base_url}}/stock" },
+      "request": {
+        "headers": { "Authorization": "Basic {{secrets.basic_auth}}" },
+        "query":   { "company": "{{account.company}}", "sku": "{{input.sku}}" }
+      },
+      "fields": { "sku": { "type": "text", "required": true, "pattern": "^[A-Z0-9-]{4,20}$" } },
+      "output": { "level": { "path": "body", "type": "number" } }
+    }
+  },
+
+  "destinations": ["erp.internal.example"]
+}</code></pre>
+
+<p>Three things this example decides. <code>base_url</code> is an account field, not a default, because each
+company runs its own ERP: the same pack serves ten of them. <code>format: text</code> says the body is not JSON,
+so the server does not guess and does not fail on a stray <code>&lt;br&gt;</code> in the answer. And
+<code>output.path</code> is <code>text</code>, which is the whole body as a string, because a plain number is
+still a string until the server casts it by the declared type.</p>
+
+<p>Basic authentication is a base64 of <code>user:password</code>, and templates do not compute. So the secret
+holds the encoded pair, and the help text says so. A server must not try to encode it: a template fills a hole,
+it does not transform a value.</p>
+</div>
+
+<div class="ex">
+<h4>C. A webhook, and a method that verifies what arrives</h4>
+
+<p>A pack can also describe a service that calls you. The method below creates the subscription and keeps the
+signing secret where no caller can see it, which is the case <code>store</code> exists for (5.5).</p>
+
+<pre><code>{
+  "micp": "0.3",
+  "integration": "events",
+  "description": "Subscribe to order events and verify what arrives.",
+
+  "account": {
+    "fields":  { "endpoint": { "type": "url", "required": true,
+                               "help": "Where this account wants to receive events." } },
+    "secrets": { "api_key": { "required": true } }
+  },
+
+  "methods": {
+    "subscribe": {
+      "description": "Register this account's endpoint for order events.",
+      "transport": "http",
+      "endpoint": { "verb": "POST", "url": "https://api.example.com/subscriptions" },
+      "request": {
+        "headers": { "Authorization": "Bearer {{secrets.api_key}}" },
+        "body":    { "url": "{{account.endpoint}}", "events": ["order.created", "order.paid"] }
+      },
+      "fields": {},
+      "output": { "id": { "path": "body.id", "type": "text" } },
+      "store":  { "signing_secret": { "path": "body.secret", "type": "text" } }
+    },
+
+    "check": {
+      "description": "Report whether this account is subscribed and when it was last verified.",
+      "transport": "http",
+      "endpoint": { "verb": "GET", "url": "https://api.example.com/subscriptions/me" },
+      "request": { "headers": { "Authorization": "Bearer {{secrets.api_key}}" } },
+      "fields": {},
+      "output": {
+        "active":      { "path": "body.active", "type": "boolean", "expected": true },
+        "verified_at": { "path": "body.verified_at", "type": "text" }
+      }
+    }
+  },
+
+  "destinations": ["api.example.com"]
+}</code></pre>
+
+<p>After <code>subscribe</code>, <code>signing_secret</code> exists in the vault for that account, and nowhere
+else. A calling application that receives an event can ask the server to use it, but nothing in the pack's
+output ever carries it. That separation is the point: the secret never travels through a model's context.</p>
+</div>
+
+<h2 id="p12"><span class="n">12</span>For implementers: the order, and what to refuse</h2>
+
+<p>A pack is a file an operator hands to a server. Most of the work of a server is refusing the wrong ones
+early, with one sentence that says what is wrong. This section is the list a server has to be able to answer.</p>
+
+<h3>12.1 The order</h3>
+
+<ol class="steps">
+  <li><strong>Read and validate the pack.</strong> Nothing is stored until it passes.</li>
+  <li><strong>Register the integration.</strong> From now on discovery can name it, with no accounts.</li>
+  <li><strong>Create an account.</strong> Ask for <code>account.fields</code>, send the secrets to the vault,
+  and record which methods are enabled.</li>
+  <li><strong>Issue an access token to the caller.</strong> The token decides which accounts it reaches.</li>
+  <li><strong>Answer discovery.</strong> Only the accounts that token reaches, only the methods enabled on them.</li>
+  <li><strong>Perform a call.</strong> Resolve the token, find the account, render the template, decrypt the
+  secret in memory, send, project the output, record the call.</li>
+</ol>
+
+<h3>12.2 What to check when a pack arrives</h3>
+
+<table>
+<thead><tr><th style="width:32%">Rule</th><th>What a server refuses</th></tr></thead>
+<tbody>
+<tr><td>Identity</td><td>A pack without <code>micp</code>, <code>integration</code> or <code>description</code>;
+a <code>micp</code> version it does not implement; an integration name that does not match
+<code>[a-z][a-z0-9_]*</code>.</td></tr>
+<tr><td>Account</td><td>A pack with neither <code>account.fields</code> nor <code>account.secrets</code>; a field
+with an unknown <code>type</code>; a <code>default</code> that does not match the type, or that is outside
+<code>values</code>; a <code>values</code> list on a secret.</td></tr>
+<tr><td>Methods</td><td>No method at all; a transport outside <code>http</code>, <code>smtp</code>,
+<code>imap</code>; <code>format</code> on a transport that is not HTTP; an <code>endpoint</code> missing a verb, a
+URL, a host, a port or a TLS mode; a URL that is not <code>https</code>.</td></tr>
+<tr><td>Request</td><td>A key that does not belong to the transport (<code>body</code> on imap, <code>fetch</code>
+on smtp); a <code>Host</code> header; an HTTP <code>request</code> that is present and empty.</td></tr>
+<tr><td>Placeholders</td><td>A namespace other than <code>defaults</code>, <code>account</code>,
+<code>secrets</code>, <code>input</code>; a name that is not declared; <code>{{secret.x}}</code> in the singular;
+anything inside a <code>defaults</code> value.</td></tr>
+<tr><td>Output and store</td><td>An output entry without <code>path</code>; a <code>store</code> entry without
+<code>path</code> or with a type that is not text, number or boolean.</td></tr>
+<tr><td>Secrets in the open</td><td>Any value that looks like a real credential: a long random string under a key
+that says token, key, password or secret, outside <code>account.secrets</code>. The check is deliberately
+paranoid, because one published pack with a live key in it is enough.</td></tr>
+<tr><td>Destinations</td><td>An empty list, or a host that no endpoint in the pack would reach.</td></tr>
+<tr><td>Features</td><td>A pack that uses something this server does not implement, such as <code>store</code>
+or <code>guide</code> images. Refuse it by name, and do not pretend to accept it.</td></tr>
+</tbody>
+</table>
+
+<h3>12.3 What to check on every call</h3>
+
+<table>
+<thead><tr><th style="width:32%">Situation</th><th>Answer</th></tr></thead>
+<tbody>
+<tr><td>Token unknown, revoked or expired</td><td><code>unauthorized</code>. Nothing else is revealed: not
+whether the method exists, not whether the account exists.</td></tr>
+<tr><td>Method not in the token's reach</td><td><code>unknown_method</code>, with two or three names the caller
+could have meant. It reads like a typo, and it is one, six times out of ten.</td></tr>
+<tr><td>A required input is missing or does not match its type</td><td><code>invalid_input</code>, with the field
+name. The provider is never called.</td></tr>
+<tr><td>The provider answers 4xx</td><td><code>provider_error</code>, with the status, and the provider's message
+when it has one. <code>retryable: false</code>.</td></tr>
+<tr><td>The provider answers 5xx or times out</td><td><code>provider_error</code> with <code>retryable: true</code>,
+and <code>effect_possible: true</code> when the request may have arrived. A caller that retries blindly after a
+timeout is how a customer is charged twice.</td></tr>
+<tr><td>The answer is not what <code>output</code> says</td><td><code>invalid_output</code>, with the path that
+did not resolve. Never a silent empty field.</td></tr>
+<tr><td>The same <code>request_id</code> arrives twice</td><td>If the first call is still in flight,
+<code>idempotency_conflict</code>. If it finished, the stored answer, unchanged, with the same
+<code>request_id</code>.</td></tr>
+<tr><td>The destination is not in the allowlist</td><td><code>destination_refused</code>. This should be
+unreachable: the check exists because a template is data, and data can be edited.</td></tr>
+</tbody>
+</table>
+
+<h3>12.4 Four things a server must never do</h3>
+
+<ul class="rules">
+  <li><strong>Never ignore a key it does not understand.</strong> A pack with an unknown key is a pack written
+  against a different version. Accepting it produces an integration that half works.</li>
+  <li><strong>Never put a secret in a place a caller can read.</strong> Not in discovery, not in a log, not in an
+  error message, not in the envelope, not in a <code>field</code> default.</li>
+  <li><strong>Never let the model's text become a URL.</strong> The host comes from the endpoint and the
+  allowlist; input fills parameters, never the destination.</li>
+  <li><strong>Never retry a request that may have arrived.</strong> Retry only what the provider says is
+  retryable, and only with the same idempotency key.</li>
+</ul>
+
+<h2 id="p13"><span class="n">13</span>How one could run this</h2>
+
+<p class="lead-note">A suggestion, not a requirement. The protocol fixes the wire, not the workflow: none of the
+steps below is normative, and a server may arrange them differently.</p>
+
+<ol class="steps">
+  <li><strong>Describe the service as a pack.</strong> One file, written by hand or with the
+  <a href="/builder.html">builder</a>. Nothing is installed at this point.</li>
+  <li><strong>Give the pack to a server that speaks MICP.</strong> One you run yourself, or one you write: the
+  whole surface it needs is three endpoints and one envelope. How the file reaches it is its business.</li>
+  <li><strong>Create the first account.</strong> The person fills the fields declared in <code>account</code> and
+  the secrets; the secrets go to the vault and never come back out.</li>
+  <li><strong>Issue a token to the caller, and enable the methods on that account.</strong> A method that is not
+  enabled is not announced, so this step decides what the caller can even see.</li>
+  <li><strong>Ask what exists.</strong> <code>GET /v1/discovery/integrations</code>, then
+  <code>GET /v1/discovery/integrations/{name}</code> for the methods and their schemas.</li>
+  <li><strong>Call one method.</strong> <code>POST /v1/call/{integration}.{account}.{method}</code> with
+  <code>{"input": {...}}</code>, and read <code>{"ok": true, "output": {...}}</code>.</li>
+  <li><strong>Look at the record.</strong> The call left an entry: who asked, which account answered, which
+  method ran, and what came back.</li>
+</ol>
+
+<p>There is no public client to copy from today, and that is why this is a list of steps rather than a tutorial
+with commands. A tutorial would have to assume one server's URLs, one client's flags and one model's prompt
+format, and every one of those is an implementation choice. Until a server publishes its own getting-started,
+the honest instruction is the three endpoints, the pack, and the order above.</p>
+
+<h2 id="p14"><span class="n">14</span>What 0.3 changed</h2>
 
 <p>Four changes make up 0.3, and they broke compatibility on purpose, so that it broke once:</p>
 
