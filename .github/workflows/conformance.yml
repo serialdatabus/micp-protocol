@@ -1,0 +1,22 @@
+name: conformance
+
+on:
+  push:
+    paths: ["conformance/**"]
+  pull_request:
+    paths: ["conformance/**"]
+
+jobs:
+  self-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Tests da própria suite
+        working-directory: conformance
+        run: python -m unittest discover -s tests -t . -v
+      - name: O trace de exemplo tem de passar
+        working-directory: conformance
+        run: python -m micp_conformance client --trace trace.example.jsonl --no-color

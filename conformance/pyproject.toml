@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "micp-conformance"
+version = "0.3.0"
+description = "Conformance tests for MICP 0.3 servers and clients"
+readme = "README.md"
+requires-python = ">=3.8"
+license = { text = "All rights reserved" }
+authors = [{ name = "Elizeu Carlos", email = "elizeucarlosc@gmail.com" }]
+keywords = ["micp", "conformance", "integrations", "protocol"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Operating System :: OS Independent",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://micpprotocol.com"
+Specification = "https://micpprotocol.com/6-pack-format"
+
+[project.scripts]
+micp-conformance = "micp_conformance.cli:main"
+
+[tool.setuptools]
+packages = ["micp_conformance"]

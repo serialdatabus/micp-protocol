@@ -116,6 +116,27 @@ vault key lives outside the database; and every call is recorded.
 
 The full list is in §7 of the paper.
 
+### Checking it instead of claiming it
+
+Claims are cheap. This repository ships the instrument:
+
+```bash
+python3 -m micp_conformance server --url https://your-server --token micp_...   # 15 checks
+python3 -m micp_conformance client --trace trace.jsonl                          # 6 checks
+python3 -m micp_conformance list
+```
+
+No dependencies, standard library only, exit code 0 or 1. Four of the server checks make a call and
+are skipped with `--no-side-effects`, which is the mode to use against someone else's server. Client
+checks read a trace of the requests the client made, so they never need a model.
+
+The table of checks, what each one enforces and which section requires it, is in
+[`conformance/README.md`](conformance/README.md). A check without a section is either a missing
+sentence in the specification or not a conformance check.
+
+The suite is itself tested: a fake server in two modes, one conformant and one with known defects.
+The conformant one must pass everything, and each defect must be caught by the right check.
+
 ## Author
 
 Elizeu Carlos, senior software engineer.

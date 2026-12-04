@@ -1,0 +1,5 @@
+{"path": "/v1/discovery/integrations", "status": 200}
+{"path": "/v1/discovery/integrations/gmail", "status": 200, "resposta_methods": ["gmail.elizeu.send", "gmail.elizeu.list"]}
+{"path": "/v1/call/gmail.elizeu.send", "status": 200, "body": {"input": {"to": "ana@exemplo.pt", "subject": "Relatório", "body": "Segue em anexo."}}, "erro_mostrado": false}
+{"path": "/v1/call/gmail.elizeu.list", "status": 500, "retry": true, "body": {"input": {"limit": 10}}, "erro_mostrado": true}
+{"path": "/v1/call/gmail.elizeu.list", "status": 200, "body": {"input": {"limit": 10}}, "erro_mostrado": false}
