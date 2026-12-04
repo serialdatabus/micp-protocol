@@ -570,6 +570,11 @@
   says who, the account's enablement says what. A method that is not enabled is not announced, and a call to
   one is a well-formed refusal.</p>
 
+    <p>The name in the path is three parts joined by dots, and each part is <code>[a-z][a-z0-9_]*</code>.
+    That is the only alphabet the protocol fixes: an integration, an account and a method may be anything the
+    server wants, as long as the alias is written that way. A server chooses what an account is; it does not
+    choose the characters.</p>
+
     <pre><code>POST /v1/call/gmail.elizeu.send
 Authorization: Bearer &lt;access token&gt;       <span class="cmt"># who is calling, and only that</span>
 Content-Type: application/json
