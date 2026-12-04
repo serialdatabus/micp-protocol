@@ -331,7 +331,7 @@
       <li>An <strong>integration</strong> is a type, such as <code>gmail</code>, <code>stripe</code> or <code>telegram</code>. It may wrap a public
       service, an API of your own, or an adapter written around something older; the protocol draws no line
       between them. It declares the methods this service can perform and what an account for it needs.</li>
-      <li>An <strong>account</strong> is one credential attached to an integration: a mailbox, a store, a bot. Accounts are data: adding the tenth Gmail account is one row, not a new integration.</li>
+      <li>An <strong>account</strong> is one credential attached to an integration: a mailbox, a store, a bot. Its name is an alias chosen by whoever creates it, and nothing more: the protocol never assumes an address, a phone number or a user id, so a server is free to offer mailboxes while another offers stores. What an account holds is declared by the pack, in <code>account.fields</code> and <code>account.secrets</code>. Accounts are data: adding the tenth Gmail account is one row, not a new integration.</li>
       <li>A <strong>method</strong> is one operation with a contract: an input schema, an output schema, a
       transport, and a declaration of the secret it needs.</li>
     </ul>
@@ -906,6 +906,8 @@ not exist.</p>
 
     <ol class="checks">
       <li>A method is one operation, with an input schema. Its output schema is optional.</li>
+      <li>An account is identified by an alias chosen by the server. The protocol fixes no address, phone
+      number or user id, and takes no view on what a server calls an account.</li>
       <li>Every method names a transport from <code>{http, smtp, imap}</code>.</li>
       <li>A pack carries the <em>schema</em> of an account: which fields to fill, which values to keep secret. It never carries an account.</li>
       <li>Secrets are referenced, never embedded: <code>{{secrets.name}}</code>.</li>
