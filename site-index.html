@@ -571,9 +571,11 @@
   one is a well-formed refusal.</p>
 
     <p>The name in the path is three parts joined by dots, and each part is <code>[a-z][a-z0-9_]*</code>.
-    That is the only alphabet the protocol fixes, and it is lowercase on purpose: an alias that differs from
-    another only by a capital letter is the same name in one system and a different one in the next. A server
-    chooses what an account is; it does not choose the characters.</p>
+    That is the only alphabet the protocol fixes, and it applies to every name a pack can contain: the
+    integration, the methods, the fields, the secrets, the defaults and the keys of an output. It is lowercase
+    on purpose. A name that differs from another only by a capital letter is the same name in one system and a
+    different one in the next, and a field called <code>Email</code> beside a field called <code>email</code> is
+    a duplicate that no reader can see. A server chooses what an account is; it does not choose the characters.</p>
 
     <pre><code>POST /v1/call/gmail.elizeu.send
 Authorization: Bearer &lt;access token&gt;       <span class="cmt"># who is calling, and only that</span>
@@ -911,6 +913,9 @@ not exist.</p>
 
     <ol class="checks">
       <li>A method is one operation, with an input schema. Its output schema is optional.</li>
+      <li>Every name in a pack follows <code>[a-z][a-z0-9_]*</code>: the integration, the methods, the
+      fields, the secrets, the defaults and the output keys. Mixed case is a conformance failure, not a style
+      choice.</li>
       <li>An account is identified by an alias chosen by the server. The protocol fixes no address, phone
       number or user id, and takes no view on what a server calls an account.</li>
       <li>Every method names a transport from <code>{http, smtp, imap}</code>.</li>
