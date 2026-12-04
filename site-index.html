@@ -190,7 +190,7 @@
     <li class="sub"><a href="#examples">4.1&nbsp; Three calls, end to end</a></li>
     <li class="sub"><a href="#sub42">4.2&nbsp; What comes back</a></li>
     <li><a href="#s5">5&nbsp; Discovery</a></li>
-    <li class="sub"><a href="#sub51">5.1&nbsp; Two endpoints</a></li>
+    <li class="sub"><a href="#sub51">5.1&nbsp; Two discovery endpoints</a></li>
     <li><a href="#s6">6&nbsp; Implementation</a></li>
     <li class="sub"><a href="#building">6.1&nbsp; Building an integration</a></li>
     <li><a href="#s7">7&nbsp; Conformance</a></li>
@@ -385,6 +385,8 @@
   "integration": "gmail",
   "description": "Send and read mail through a Google account.",
 
+  "defaults": { "smtp_host": "smtp.gmail.com" },
+
   "guide": [
     { "text": "Create an app password for Mail.",
       "url": "https://myaccount.google.com/apppasswords" },
@@ -402,7 +404,7 @@
     "send": {
       "description": "Send a message from this account.",
       "transport": "smtp",
-      "endpoint": { "host": "smtp.gmail.com", "port": 465, "tls": "implicit" },
+      "endpoint": { "host": "{{defaults.smtp_host}}", "port": 465, "tls": "implicit" },
       "request": {
         "auth":    { "user": "{{account.email}}", "password": "{{secrets.app_password}}" },
         "message": { "from": "{{account.email}}", "to": "{{input.to}}",
@@ -421,8 +423,11 @@
   "destinations": ["smtp.gmail.com"]
 }</code></pre>
 
-    <p>Configuration lives at three levels, and the method is written once for all of them. That is what
-    makes a second account a row of data instead of a second integration.</p>
+    <p>Configuration lives at four levels, and the method is written once for all of them: the pack's own
+    literals, the fields of the account, the secrets in the vault, and the input of the call. That is what
+    makes a second account a row of data instead of a second integration. The pack's literals exist for one
+    reason: a base URL or a version string written once in <code>defaults</code> and reused by six methods,
+    instead of six copies that have to be found and changed together.</p>
 
     <table>
       <caption><b>Table 2.</b> Where a value comes from.</caption>
@@ -502,7 +507,7 @@
       ciphertext, account names and account rows, and no usable secret.</figcaption>
     </figure>
 
-    <h3 id="sub31"></h3>
+    <h3 id="sub31">3.1 Storage and retrieval</h3>
 
     <p>A credential is encrypted before it touches disk, with a random nonce per record and the record's
     address bound into the authenticated data: server, integration, account, field. Copying a row into
@@ -618,7 +623,7 @@ Content-Type: application/json
     failures by kind. Idempotency is keyed by the caller's request identifier and attempt, so a retry after a crash does not
     send the same email twice.</p>
 
-    <h3 id="examples">, end to end</h3>
+    <h3 id="examples">4.1 Three calls, end to end</h3>
 
     <figure>
 <svg viewBox="0 0 720 226" role="img" aria-label="Two hops: an HTTP call to the integration server, then the provider's own transport">
@@ -708,7 +713,7 @@ RCPT TO:   cliente@example.com</code></pre>
     <p>Nothing in these three calls required a line of code per integration. What changed between them was
     data: a different value here, a declared field there, a different transport in the third.</p>
 
-    <h3 id="sub42"></h3>
+    <h3 id="sub42">4.2 What comes back</h3>
 
     <p>Describing the response is optional. If a method has no <code>output</code>, the provider's answer comes
     back as it arrived. That is the default, and it is what you want while you are building the integration.</p>
@@ -788,11 +793,12 @@ RCPT TO:   cliente@example.com</code></pre>
 
     <p>Because the announcement contains no secrets (names, descriptions, schemas), it can be served
     freely, cached and shown in a user interface. It is a menu, not a key.</p>
-  </section>
+    <h3 id="sub51">5.1 Two discovery endpoints, one catalogue</h3>
 
-  <!-- 6 -->
-  <section id="s6">
-    <h3 id="sub51"></h3>
+    <p>Three endpoints make up the protocol: the two discovery ones below, and
+    <code>POST /v1/call/{integration}.{account}.{method}</code> from Section 4, the one that actually
+    executes a method. Discovery only describes; nothing here performs anything.</p>
+
 
 <p>The catalogue has two levels, because a person looks for Gmail before looking for a method. The first
 level answers what exists; the second answers what one integration can do.</p>
@@ -805,7 +811,7 @@ Authorization: Bearer &lt;credential&gt;</code></pre>
   "integrations": [
     { "integration": "gmail",
       "description": "Send and read mail through a Google account.",
-      "icon": "/v1/packs/gmail/icon",
+      "icon": "https://server.example/gmail.png",
       "accounts": [ { "account": "elizeu",  "methods": 2 },
                     { "account": "support", "methods": 3 } ] },
     { "integration": "github",
@@ -815,7 +821,8 @@ Authorization: Bearer &lt;credential&gt;</code></pre>
 }</code></pre>
 
 <p>Each entry carries the integration, its one line, its icon and the accounts this credential can reach,
-with how many methods are enabled on each. The count is enough to know whether it is worth opening.</p>
+with how many methods are enabled on each. The icon is a URL the server serves; the protocol fixes no path
+and no directory. The count is enough to know whether it is worth opening.</p>
 
 <pre><code>GET /v1/discovery/integrations/gmail
 Authorization: Bearer &lt;credential&gt;</code></pre>
@@ -846,8 +853,11 @@ no host. Those live in the pack's request template and stay on the server.</p>
 that reaches nothing gets <code>{"micp":"0.3","integrations":[]}</code>, which is an answer and not an
 error. Asking for an integration the credential cannot reach answers exactly like asking for one that does
 not exist.</p>
+  </section>
 
-6</span>Implementation</h2>
+  <!-- 6 -->
+  <section id="s6">
+    <h2 class="sec"><span class="num">6</span>Implementation</h2>
 
     <p>A model does not need a protocol to get tools. It needs a name, a description and a JSON schema. Whoever builds that list is the client, and building it is the work this section describes.</p>
 
@@ -865,9 +875,9 @@ not exist.</p>
       <li><strong>Forward calls.</strong> When the model selects a tool, send <code>POST
       /v1/call/{integration}.{account}.{method}</code> with the inputs, verify the result and return the
       mapped output.</li>
-      <li><strong>Install the pack.</strong> An integration is one file on the server. Drop
-      <code>packs/&lt;integration&gt;.micp.json</code> and reload: nothing else to build, nothing to
-      deploy.</li>
+      <li><strong>Install the pack.</strong> An integration is one file, given to the server. How a
+      server receives it, where it keeps it and whether it reloads or restarts are its own decisions:
+      the protocol names no path, no directory and no command. Nothing to build, nothing to deploy.</li>
     </ol>
 
     <h3 id="building">6.1 Building an integration</h3>
@@ -1010,12 +1020,11 @@ not exist.</p>
       "transport": "smtp",
       "endpoint": { "host": "smtp.gmail.com", "port": 465, "tls": "implicit" },
       "request": {
-        "auth.user":     "{{account.email}}",
-        "auth.password": "{{secrets.app_password}}",
-        "from":          "{{account.display_name}} <{{account.email}}>",
-        "to":            "{{input.to}}",
-        "subject":       "{{input.subject}}",
-        "body":          "{{input.body}}"
+        "auth":    { "user": "{{account.email}}", "password": "{{secrets.app_password}}" },
+        "message": { "from":    "{{account.email}}",
+                     "to":      "{{input.to}}",
+                     "subject": "{{input.subject}}",
+                     "body":    "{{input.body}}" }
       },
       "fields": {
         "to":      { "type": "email", "required": true },
@@ -1030,10 +1039,9 @@ not exist.</p>
       "transport": "imap",
       "endpoint": { "host": "imap.gmail.com", "port": 993, "tls": "implicit" },
       "request": {
-        "auth.user":     "{{account.email}}",
-        "auth.password": "{{secrets.app_password}}",
-        "mailbox":       "INBOX",
-        "limit":         "{{input.limit}}"
+        "auth":    { "user": "{{account.email}}", "password": "{{secrets.app_password}}" },
+        "mailbox": "INBOX",
+        "fetch":   { "limit": "{{input.limit}}" }
       },
       "fields": {
         "query": { "type": "text" },
@@ -1051,10 +1059,10 @@ not exist.</p>
     <p>The pack is validated twice: by the tool that wrote it, and by the server that receives it. Both check
     the same things: placeholders that resolve, a transport from the allowed set and a destination allowlist.</p>
 
-    <pre><code>POST /v1/packs
-→ { "ok": true, "integration": "gmail", "sha256": "9f2c…" }
+    <pre><code>The pack is handed to the server, and how is not part of the protocol:
+an upload endpoint, a file on disk, a repository, an interface.
 
-GET /v1/discovery
+GET /v1/discovery/integrations
 → { "micp": "0.3", "integrations": [] }</code></pre>
 
     <p>That empty answer is the important part. Installing a pack creates nothing to call. The server holds a
@@ -1064,10 +1072,11 @@ GET /v1/discovery
     <h3>A.3 Creating an account</h3>
 
     <p>The client builds the form from the schema in <code>account</code>: one input per field, marked
-    required or optional, with the help text and the default. What the form collects goes to one endpoint.</p>
+    required or optional, with the help text and the default. Where those values then go is the server's
+    business: the protocol fixes no route for creating an account, only what an account holds. The shape
+    below is what any implementation needs to store, whatever it calls the endpoint.</p>
 
-    <pre><code>POST /v1/accounts
-{ "integration": "gmail",
+    <pre><code>{ "integration": "gmail",
   "account": "elizeu",
   "fields":  { "email": "eu@example.com", "display_name": "Elizeu Carlos" },
   "secrets": { "app_password": "abcd efgh ijkl mnop" },
