@@ -281,7 +281,7 @@
 
   <p>Two roles sit around it. The <em>client</em> is the software that talks to the server: it asks what
   exists, and presents each method to the model as a tool. It may be a chat application, a workflow engine, an
-  editor or a command line. The <em>agent</em> is the model inside that client, choosing among the methods and
+  editor or a command line. The <em>agent</em> is the AI model inside that client, choosing among the methods and
   asking for an action. The protocol constrains what the server declares and how a call is authorised; it says
   nothing about who builds the client or in what language.</p>
 
@@ -866,7 +866,7 @@ not exist.</p>
   <section id="s6">
     <h2 class="sec"><span class="num">6</span>Implementation</h2>
 
-    <p>A model does not need a protocol to get tools. It needs a name, a description and a JSON schema. Whoever builds that list is the client, and building it is the work this section describes.</p>
+    <p>An AI model does not need a protocol to get tools. It needs a name, a description and a JSON schema. Whoever builds that list is the client, and building it is the work this section describes.</p>
 
     <ol>
       <li><strong>Place the vault.</strong> In the same process, or on a separate integration server. If
@@ -969,12 +969,11 @@ not exist.</p>
 <section id="s9">
     <h2 class="sec"><span class="num">9</span>Beyond agents</h2>
 
-    <p>Nothing in this protocol assumes a model. A nightly job that publishes a report, a back end that sends
+    <p>Nothing in this protocol assumes an AI model. It does not care whether the caller is a language model choosing a method, a scheduler, or a person at a keyboard. A nightly job that publishes a report, a back end that sends
     an invoice when an order ships, a command line a person uses by hand: each of them is a caller, and each
     is authorized and recorded in the same way.</p>
 
-    <p>The agent case is what forced the design, because an agent can invent a call and a model cannot be
-    trusted with a key. But the rules it produced are not agent rules. A deterministic program that knows
+    <p>The agent case is what forced the design, because an agent can invent a call and an AI model cannot be trusted with a key. But the rules it produced are not agent rules. A deterministic program that knows
     exactly which method it wants benefits from the same three properties: the secret stays in the vault, the
     method is declared rather than coded, and the call leaves a record.</p>
 
